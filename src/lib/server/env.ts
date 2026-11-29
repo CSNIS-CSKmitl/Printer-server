@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 interface ServerEnv {
+  microbaseUrl: string;
   pocketbaseUrl: string;
   printerName: string;
   teacherPrinterName: string;
@@ -21,7 +22,13 @@ interface ServerEnv {
 }
 
 function readEnv(): ServerEnv {
-  const pocketbaseUrl = env.PRIVATE_POCKETBASE_URL;
+  const microbaseUrl = (
+    env.MICROBASE_URL?.trim() ||
+    env.PRIVATE_MICROBASE_URL?.trim() ||
+    env.POCKETBASE_URL?.trim() ||
+    env.PRIVATE_POCKETBASE_URL?.trim() ||
+    "http://localhost:3000"
+  ).replace(/\/+$/, "");
   const printerName = env.PRIVATE_PRINTER_NAME;
   const teacherPrinterName = env.PRIVATE_TEACHER_PRINTER_NAME || printerName;
   const tempDir = env.PRIVATE_TEMP_DIR;
@@ -33,9 +40,6 @@ function readEnv(): ServerEnv {
     process.env.DISCORD_LINK ||
     "https://discord.gg/y8RdYEStQk";
 
-  if (!pocketbaseUrl) {
-    throw new Error("Missing PRIVATE_POCKETBASE_URL environment variable.");
-  }
   if (!printerName) {
     throw new Error("Missing PRIVATE_PRINTER_NAME environment variable.");
   }
@@ -52,7 +56,8 @@ function readEnv(): ServerEnv {
   );
 
   return {
-    pocketbaseUrl: pocketbaseUrl.replace(/\/+$/, ""),
+    microbaseUrl,
+    pocketbaseUrl: microbaseUrl,
     printerName,
     teacherPrinterName: teacherPrinterName || printerName,
     tempDir: resolvedTempDir,

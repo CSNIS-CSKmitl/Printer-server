@@ -21,35 +21,39 @@ export async function resetToDefault(
   try {
     row = await pb
       .collection("Quota")
-      .getFirstListItem<QuotaRow>(`user="${userId}"`, {
-        expand: "Total_Quota",
-      });
+      .getFirstListItem<QuotaRow>(
+        pb.filter("user = {:userId}", { userId }),
+        {
+          expand: "Total_Quota",
+        },
+      );
   } catch (error) {
     if (!isNotFoundError(error)) throw error;
 
     const defaultPkg = await getDefaultPackage(pb);
-    const newRow = await pb.collection("Quota").create<QuotaRow>(
-      {
-        user: [userId],
-        Total_Quota: [defaultPkg.id],
-        Add_Quota: 0,
-        Use: 0,
-      },
-      { expand: "Total_Quota" },
-    );
+    const newRow = await pb.collection("Quota").create<QuotaRow>({
+      user: userId,
+      Total_Quota: defaultPkg.id,
+      Add_Quota: 0,
+      Use: 0,
+    });
 
-    return calculateSnapshot(newRow);
+    return calculateSnapshot({
+      ...newRow,
+      expand: newRow.expand?.Total_Quota
+        ? newRow.expand
+        : { Total_Quota: defaultPkg },
+    });
   }
 
   // Reset เฉพาะยอดใช้และโบนัสส่วนตัว โดยคงแพ็กเกจโควต้าหลักเดิมไว้
-  const updatedRow = await pb.collection("Quota").update<QuotaRow>(
-    row.id,
-    {
-      Add_Quota: 0,
-      Use: 0,
-    },
-    { expand: "Total_Quota" },
-  );
+  const updatedRow = await pb.collection("Quota").update<QuotaRow>(row.id, {
+    Add_Quota: 0,
+    Use: 0,
+  });
 
-  return calculateSnapshot(updatedRow);
+  return calculateSnapshot({
+    ...updatedRow,
+    expand: updatedRow.expand?.Total_Quota ? updatedRow.expand : row.expand,
+  });
 }

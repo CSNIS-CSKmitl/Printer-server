@@ -1,33 +1,29 @@
-import PocketBase from "pocketbase";
-import { serverEnv } from "../../env";
-import { env } from "$env/dynamic/private";
+import Microbase from "@techasit5415/microbase-sdk";
+import {
+  createAdminClient,
+  getMicrobaseUrl,
+  getOptionalAdminCredentials,
+} from "$lib/pb/server";
 
-let pbAdminInstance: PocketBase | null = null;
-
-export async function getAdminClient(): Promise<PocketBase> {
-  if (pbAdminInstance && pbAdminInstance.authStore.isValid)
-    return pbAdminInstance;
-
-  pbAdminInstance = new PocketBase(serverEnv.pocketbaseUrl);
-  pbAdminInstance.autoCancellation(false);
-
-  if (env.PB_ADMIN_EMAIL && env.PB_ADMIN_PASSWORD) {
-    try {
-      await pbAdminInstance.admins.authWithPassword(
-        env.PB_ADMIN_EMAIL,
-        env.PB_ADMIN_PASSWORD,
-      );
-    } catch (authErr) {
-      console.error(
-        "[PocketBase] Failed to authenticate as PB Admin:",
-        authErr,
-      );
-    }
-  } else {
+export async function getAdminClient(): Promise<Microbase> {
+  if (!getOptionalAdminCredentials()) {
     console.warn(
-      "[PocketBase] PB_ADMIN_EMAIL or PB_ADMIN_PASSWORD is not set. Admin operations might fail.",
+      "[Microbase] MICROBASE_ADMIN_EMAIL / MICROBASE_ADMIN_PASSWORD (or PB_ADMIN_*) is not set. Admin operations might fail.",
     );
+    const client = new Microbase(getMicrobaseUrl());
+    client.autoCancellation(false);
+    return client;
   }
 
-  return pbAdminInstance;
+  try {
+    return await createAdminClient();
+  } catch (authErr) {
+    console.error(
+      "[Microbase] Failed to authenticate as Microbase superuser:",
+      authErr,
+    );
+    const client = new Microbase(getMicrobaseUrl());
+    client.autoCancellation(false);
+    return client;
+  }
 }

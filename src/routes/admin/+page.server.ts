@@ -20,7 +20,11 @@ function decorateQueuePositions(
 ): Array<PrintJobsRecord & { queuePosition: number | null }> {
   const active = jobs
     .filter((j) => j.status === "processing" || j.status === "pending")
-    .sort((a, b) => a.created.localeCompare(b.created));
+    .sort((a, b) =>
+      (a.created ?? a.created_at ?? "").localeCompare(
+        b.created ?? b.created_at ?? "",
+      ),
+    );
 
   const positionById = new Map<string, number>();
   active.forEach((job, idx) => positionById.set(job.id, idx + 1));
@@ -106,7 +110,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       range,
       loadedAt,
       statsError:
-        "โหลดข้อมูลไม่ได้ กรุณาตรวจสอบการเชื่อมต่อฐานข้อมูล PocketBase",
+        "โหลดข้อมูลไม่ได้ กรุณาตรวจสอบการเชื่อมต่อฐานข้อมูล Microbase",
     };
   }
 };

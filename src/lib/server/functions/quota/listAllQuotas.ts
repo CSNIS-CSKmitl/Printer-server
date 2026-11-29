@@ -11,9 +11,10 @@ export async function listAllQuotas(
 
   const out = new Map<string, UserQuotaRow>();
   for (const r of rows) {
-    if (!r.user) continue;
+    const userId = Array.isArray(r.user) ? r.user[0] : r.user;
+    if (!userId) continue;
     const snap = calculateSnapshot(r);
-    out.set(r.user, { userId: r.user, ...snap });
+    out.set(userId, { userId, ...snap });
   }
   return out;
 }

@@ -16,24 +16,29 @@ export async function getQuota(
   try {
     const row = await readPb
       .collection("Quota")
-      .getFirstListItem<QuotaRow>(`user="${userId}"`, {
-        expand: "Total_Quota", // ขยาย Relation
-      });
+      .getFirstListItem<QuotaRow>(
+        readPb.filter("user = {:userId}", { userId }),
+        {
+          expand: "Total_Quota", // ขยาย Relation
+        },
+      );
     return calculateSnapshot(row);
   } catch {
     // ถ้าไม่เคยมีข้อมูล สร้างข้อมูลใหม่ลงในตาราง Quota
     try {
       const defaultPkg = await getDefaultPackage(pb);
-      const newRow = await adminPb.collection("Quota").create<QuotaRow>(
-        {
-          user: [userId],
-          Total_Quota: [defaultPkg.id],
-          Add_Quota: 0,
-          Use: 0,
-        },
-        { expand: "Total_Quota" },
-      );
-      return calculateSnapshot(newRow);
+      const newRow = await adminPb.collection("Quota").create<QuotaRow>({
+        user: userId,
+        Total_Quota: defaultPkg.id,
+        Add_Quota: 0,
+        Use: 0,
+      });
+      return calculateSnapshot({
+        ...newRow,
+        expand: newRow.expand?.Total_Quota
+          ? newRow.expand
+          : { Total_Quota: defaultPkg },
+      });
     } catch (createErr) {
       console.error(
         "[Quota] Failed to create default quota for user:",

@@ -23,6 +23,7 @@ jobs:
       run:
         shell: bash
     env:
+      VITE_MICROBASE_URL: ${{ vars.VITE_MICROBASE_URL || vars.VITE_POCKETBASE_URL || '/api/db' }}
       VITE_POCKETBASE_URL: ${{ vars.VITE_POCKETBASE_URL || '/api/db' }}
 
     steps:
@@ -61,6 +62,7 @@ jobs:
       run:
         shell: bash
     env:
+      VITE_MICROBASE_URL: ${{ vars.VITE_MICROBASE_URL || vars.VITE_POCKETBASE_URL || '/api/db' }}
       VITE_POCKETBASE_URL: ${{ vars.VITE_POCKETBASE_URL || '/api/db' }}
 
     steps:
@@ -91,6 +93,7 @@ jobs:
           package_dir="$package_temp/package"
           mkdir -p "$package_dir"
           cp package.json ecosystem.config.cjs server.js package-lock.json .npmrc "$package_dir/"
+          cp -R packages "$package_dir/"
           cp -R build "$package_dir/"
 
           tar -czf "$GITHUB_WORKSPACE/runtime.tar.gz" -C "$package_dir" .

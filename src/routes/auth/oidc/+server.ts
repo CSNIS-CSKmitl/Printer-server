@@ -1,183 +1,167 @@
-// Server endpoint that accepts the PocketBase auth record returned by
-// the client-side `authWithOAuth2` flow and writes the same `pb_auth`
-// cookie that password login would set. After that, the user is
-// redirected home — the user record was auto-created by PB on first
-// OAuth login (or matched against an existing one).
-//
-// New OAuth users arrive with an empty `user_type` relation (PB has
-// no way to know which type to assign on first login). We default-
-// assign the `DEFAULT_USER_TYPE_ID` row so the navbar / role checks
-// work on the very next request.
+// Microbase handles the OAuth2/OIDC flow and redirects back with ?code=...
+// (or a client POSTs { token, record }). This endpoint exchanges the code
+// or verifies the token, ensures a default `user_type` on first login, and
+// persists the session as an HttpOnly `pb_auth` cookie.
 
 import { json, redirect } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
-import PocketBase from "pocketbase";
-import { env } from "$env/dynamic/private";
+import Microbase, { type RecordModel } from "@techasit5415/microbase-sdk";
+import {
+  createAdminClient,
+  getMicrobaseUrl,
+  getOptionalAdminCredentials,
+} from "$lib/pb/server";
 import { AUTH_COOKIE } from "$lib/constants";
 
-// ID of the `user_type` row that should be linked to new OAuth users
-// when their record has no type yet. Must already exist in PB.
-const DEFAULT_USER_TYPE_ID = "000000000000001";
+const DEFAULT_STUDENT_TYPE_ID = "000000000000001";
 
-const ROLE_MAP: Record<string, string> = {
+const ROLE_TYPE_IDS: Record<string, string> = {
   student: "000000000000001",
+  students: "000000000000001",
   teacher: "000000000000002",
+  teachers: "000000000000002",
   guest: "000000000000003",
+  guests: "000000000000003",
   staff: "000000000000004",
+  head: "000000000000005",
 };
 
-interface RecordModel {
-  id: string;
-  collectionId?: string;
-  collectionName?: string;
-  email?: string;
-  username?: string;
-  user_type?: string | null;
-  [key: string]: unknown;
+function resolveDefaultUserTypeId(record: RecordModel | null): string {
+  const iamRole = String(record?.iam_role ?? "")
+    .trim()
+    .toLowerCase();
+  return ROLE_TYPE_IDS[iamRole] ?? DEFAULT_STUDENT_TYPE_ID;
 }
 
-interface OAuthCompletePayload {
-  token: string;
-  record: RecordModel;
-  meta?: {
-    accessToken?: string;
-    rawUser?: {
-      role?: string;
-      [key: string]: unknown;
-    };
-    [key: string]: unknown;
-  };
-}
-
-export const POST: RequestHandler = async ({ request, cookies }) => {
-  const payload = (await request.json()) as OAuthCompletePayload;
-  if (!payload?.token || !payload?.record?.id) {
-    return json({ ok: false, error: "invalid payload" }, { status: 400 });
+/**
+ * Fetches the full user record from Microbase (since `/api/auth/oauth/exchange`
+ * and `/api/auth/refresh` return only core auth fields without custom columns
+ * like `user_type` or `iam_role`) and assigns a default `user_type` JSONB array
+ * ONLY when the user currently has no roles assigned.
+ */
+async function ensureDefaultRole(record: RecordModel): Promise<RecordModel> {
+  if (!record?.id || !getOptionalAdminCredentials()) {
+    return record;
   }
 
-  const pbVerify = new PocketBase(env.POCKETBASE_URL);
-  pbVerify.autoCancellation(false);
-  pbVerify.authStore.save(payload.token, null);
-  let record: RecordModel;
   try {
-    const verified = await pbVerify
-      .collection("users")
-      .authRefresh({ expand: "user_type" });
-    if (!verified?.record?.id || verified.record.id !== payload.record.id) {
-      return json({ ok: false, error: "invalid session token" }, { status: 401 });
-    }
-    record = verified.record;
-  } catch {
-    return json({ ok: false, error: "invalid session token" }, { status: 401 });
-  }
+    const service = await createAdminClient();
+    const current = await service.collection("users").getOne(record.id);
+    const hasNoRole =
+      !current?.user_type ||
+      (Array.isArray(current.user_type) && current.user_type.length === 0);
 
-  // Auto-assign the default user_type on first-time OAuth login.
-  // The `user_type` relation is empty on a fresh PB-created record
-  // and must be filled in via the admin client (the user themselves
-  // usually can't write to a relation field).
-  const hasNoRole =
-    !record.user_type ||
-    (Array.isArray(record.user_type) && record.user_type.length === 0);
-  if (hasNoRole && env.PB_ADMIN_EMAIL && env.PB_ADMIN_PASSWORD) {
-    try {
-      const pbAdmin = new PocketBase(env.POCKETBASE_URL);
-      pbAdmin.autoCancellation(false);
-      await pbAdmin.admins.authWithPassword(
-        env.PB_ADMIN_EMAIL,
-        env.PB_ADMIN_PASSWORD,
-      );
-
-      let userTypeId = DEFAULT_USER_TYPE_ID;
+    if (hasNoRole) {
+      const userTypeId = resolveDefaultUserTypeId(current);
       console.log(
-        "[auth/oidc] Initializing OIDC role mapping. Incoming meta:",
-        JSON.stringify(payload.meta),
+        `[auth/oidc] Assigning default user_type: ["${userTypeId}"] to user ID: "${record.id}"`,
       );
-
-      let rawRole: string | null = null;
-
-      // 🔒 Secure verification: fetch user info directly from IAM server using the access token
-      if (payload.meta?.accessToken) {
-        try {
-          const userInfoUrl =
-            env.GOOGLE_USERINFO_URL ||
-            "https://openidconnect.googleapis.com/v1/userinfo";
-          console.log(
-            "[auth/oidc] Fetching userinfo from OIDC provider URL:",
-            userInfoUrl,
-          );
-          const res = await fetch(userInfoUrl, {
-            headers: {
-              Authorization: `Bearer ${payload.meta.accessToken}`,
-            },
-          });
-          if (res.ok) {
-            const rawUser = (await res.json()) as Record<string, any>;
-            console.log(
-              "[auth/oidc] Successfully fetched userinfo from OIDC provider. Data:",
-              JSON.stringify(rawUser),
-            );
-            if (rawUser.profile?.role) {
-              rawRole = String(rawUser.profile.role);
-            } else if (rawUser.role) {
-              rawRole = String(rawUser.role);
-            }
-          } else {
-            const errText = await res.text().catch(() => "");
-            console.error(
-              `[auth/oidc] OIDC provider returned status ${res.status} when fetching user info. Body:`,
-              errText,
-            );
-          }
-        } catch (fetchErr) {
-          console.error(
-            "[auth/oidc] Failed to fetch userinfo from OIDC provider:",
-            fetchErr,
-          );
-        }
-      } else {
-        console.warn("[auth/oidc] No accessToken found in meta payload!");
-      }
-
-      if (rawRole) {
-        const lowerRole = rawRole.toLowerCase();
-        if (ROLE_MAP[lowerRole]) {
-          userTypeId = ROLE_MAP[lowerRole];
-        } else {
-          console.warn(
-            `[auth/oidc] Role "${lowerRole}" not found in ROLE_MAP. Keys are:`,
-            Object.keys(ROLE_MAP),
-          );
-        }
-      } else {
-        console.warn(
-          "[auth/oidc] Could not determine user role from either backend fetch or client metadata!",
-        );
-      }
-
-      console.log(
-        `[auth/oidc] Assigning user_type: "${userTypeId}" to user ID: "${record.id}"`,
-      );
-
-      const updated = (await pbAdmin
+      return await service
         .collection("users")
-        .update(record.id, { user_type: userTypeId })) as RecordModel;
-      record = updated;
-    } catch (e) {
-      console.error("[auth/oidc] failed to set default user_type:", e);
+        .update(record.id, { user_type: [userTypeId] });
     }
+
+    return current;
+  } catch (cause) {
+    console.error(
+      "[auth/oidc] Failed to check/assign default user_type:",
+      cause instanceof Error ? cause.message : cause,
+    );
+    return record;
+  }
+}
+
+export const POST: RequestHandler = async ({ request, cookies, url }) => {
+  const payload = await request.json().catch(() => null);
+  const token = payload?.token;
+  const claimedId = payload?.record?.id;
+  if (typeof token !== "string" || typeof claimedId !== "string") {
+    return json(
+      { ok: false, error: "Missing Microbase credentials." },
+      { status: 400 },
+    );
   }
 
-  cookies.set(AUTH_COOKIE, JSON.stringify({ token: payload.token, record }), {
-    path: "/",
-    httpOnly: true,
-    sameSite: "lax",
-    secure: !import.meta.env.DEV,
-    maxAge: 60 * 60 * 24 * 7,
-  });
-  return json({ ok: true });
+  try {
+    const mb = new Microbase(getMicrobaseUrl());
+    mb.autoCancellation(false);
+    mb.authStore.save(token, null);
+    const refreshed = await mb.collection("users").authRefresh();
+    let record = refreshed.record;
+    if (!record?.id || record.id !== claimedId) {
+      return json(
+        { ok: false, error: "Microbase account does not match." },
+        { status: 401 },
+      );
+    }
+
+    record = await ensureDefaultRole(record);
+
+    cookies.set(
+      AUTH_COOKIE,
+      JSON.stringify({ token: refreshed.token || token, record }),
+      {
+        path: "/",
+        httpOnly: true,
+        sameSite: "lax",
+        secure: url.protocol === "https:",
+        maxAge: 60 * 60 * 24 * 7,
+      },
+    );
+    return json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  } catch (cause) {
+    console.error(
+      "[auth/oidc] Microbase sign-in failed:",
+      cause instanceof Error ? cause.message : cause,
+    );
+    return json(
+      { ok: false, error: "Could not complete Microbase sign-in." },
+      { status: 503 },
+    );
+  }
 };
 
-export const GET: RequestHandler = async () => {
-  // Direct visits to this URL are pointless — bounce home.
+export const GET: RequestHandler = async ({ url, cookies }) => {
+  const oauthError = url.searchParams.get("error");
+  if (oauthError) {
+    throw redirect(303, `/login?error=${encodeURIComponent(oauthError)}`);
+  }
+
+  const code = url.searchParams.get("code");
+  if (!code) {
+    throw redirect(303, "/");
+  }
+
+  try {
+    const mb = new Microbase(getMicrobaseUrl());
+    mb.autoCancellation(false);
+    const auth = await mb.exchangeOAuth2Code(code);
+    if (!auth.token || !auth.record?.id) {
+      throw redirect(303, "/login?error=oidc_failed");
+    }
+    const record = await ensureDefaultRole(auth.record);
+    cookies.set(AUTH_COOKIE, JSON.stringify({ token: auth.token, record }), {
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: url.protocol === "https:",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+  } catch (cause) {
+    if (
+      typeof cause === "object" &&
+      cause !== null &&
+      "status" in cause &&
+      "location" in cause
+    ) {
+      throw cause;
+    }
+    console.error(
+      "[auth/oidc] OAuth code exchange failed:",
+      cause instanceof Error ? cause.message : cause,
+    );
+    throw redirect(303, "/login?error=oidc_failed");
+  }
+
   throw redirect(303, "/");
 };

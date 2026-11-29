@@ -1,4 +1,3 @@
-import type { ClientResponseError } from "pocketbase";
 import type { AppPocketBase, PrintJobsRecord } from "../../pocketbase";
 import { refundQuota } from "../quota/refundQuota";
 import {

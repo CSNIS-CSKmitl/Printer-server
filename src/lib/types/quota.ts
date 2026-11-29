@@ -16,9 +16,9 @@ export interface TotalQuotaPackage {
 
 export interface QuotaRow {
   id: string;
-  user: string;
-  Total_Quota?: string; // (Relation) ชี้ไปที่ตาราง Total_Quota (แพ็กเกจสิทธิ์หลัก)
-  Add_Quota: number; // (Number) สิทธิ์เสริม/โบนัสรายบุคคล
-  Use: number; // (Number) จำนวนหน้าที่ใช้ไป
-  expand?: { Total_Quota?: TotalQuotaPackage };
+  user: string | string[];
+  Total_Quota?: string | string[]; // (Relation) ชี้ไปที่ตาราง Total_Quota (แพ็กเกจสิทธิ์หลัก)
+  Add_Quota: number | null; // (Number) สิทธิ์เสริม/โบนัสรายบุคคล
+  Use: number | null; // (Number) จำนวนหน้าที่ใช้ไป
+  expand?: { Total_Quota?: TotalQuotaPackage | TotalQuotaPackage[] };
 }

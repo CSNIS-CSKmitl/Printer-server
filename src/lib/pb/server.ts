@@ -1,9 +1,8 @@
-// Server-side PocketBase client.
+// Server-side Microbase client.
 // One client per request — auth is restored from the `pb_auth` cookie
 // that SvelteKit forwards. Used by +page.server.ts / +server.ts files.
 
-import PocketBase from "pocketbase";
-import type { RecordModel } from "pocketbase";
+import Microbase, { type RecordModel } from "@techasit5415/microbase-sdk";
 import { env } from "$env/dynamic/private";
 import type { RequestEvent } from "@sveltejs/kit";
 import { AUTH_COOKIE } from "../constants";
@@ -13,22 +12,118 @@ interface StoredAuth {
   record: RecordModel;
 }
 
-export function createPb(event: RequestEvent): PocketBase {
-  const PB_URL = env.POCKETBASE_URL;
-  if (!PB_URL) throw new Error("POCKETBASE_URL is not set in .env");
-  const pb = new PocketBase(PB_URL);
-  // Disable auto-cancellation so concurrent calls in one request don't
-  // cancel each other (e.g. during form re-renders).
-  pb.autoCancellation(false);
+export function getMicrobaseUrl(): string {
+  const raw =
+    env.MICROBASE_URL?.trim() ||
+    env.PRIVATE_MICROBASE_URL?.trim() ||
+    env.POCKETBASE_URL?.trim() ||
+    env.PRIVATE_POCKETBASE_URL?.trim() ||
+    "http://localhost:3000";
+  return raw.replace(/\/+$/, "");
+}
 
-  // The cookie holds the JSON-serialized {token, record} pair written by
-  // a previous request (or by authWithPassword on this one).
+export function getOptionalAdminCredentials(): {
+  email: string;
+  password: string;
+} | null {
+  const email =
+    env.MICROBASE_ADMIN_EMAIL?.trim() || env.PB_ADMIN_EMAIL?.trim() || "";
+  const password =
+    env.MICROBASE_ADMIN_PASSWORD?.trim() || env.PB_ADMIN_PASSWORD?.trim() || "";
+  if (!email || !password) return null;
+  return { email, password };
+}
+
+export function getAdminCredentials(): { email: string; password: string } {
+  const creds = getOptionalAdminCredentials();
+  if (!creds) {
+    throw new Error(
+      "MICROBASE_ADMIN_EMAIL / MICROBASE_ADMIN_PASSWORD (or PB_ADMIN_*) is not set in .env",
+    );
+  }
+  return creds;
+}
+
+interface CachedAdminAuth {
+  url: string;
+  email: string;
+  token: string;
+  record: RecordModel | null;
+  expiresAt: number;
+}
+
+let cachedAdmin: CachedAdminAuth | null = null;
+let pendingAdminLogin: Promise<CachedAdminAuth> | null = null;
+
+function decodeJwtExpMs(token: string): number {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return Date.now() + 10 * 60 * 1000;
+    const payload = JSON.parse(
+      Buffer.from(parts[1], "base64url").toString("utf8"),
+    );
+    if (typeof payload?.exp === "number") {
+      return payload.exp * 1000 - 60_000; // refresh 60s before expiry
+    }
+  } catch {
+    // ignore decode errors
+  }
+  return Date.now() + 10 * 60 * 1000;
+}
+
+export async function createAdminClient(): Promise<Microbase> {
+  const url = getMicrobaseUrl();
+  const { email, password } = getAdminCredentials();
+
+  const now = Date.now();
+  if (
+    cachedAdmin &&
+    cachedAdmin.url === url &&
+    cachedAdmin.email === email &&
+    cachedAdmin.expiresAt > now
+  ) {
+    const mb = new Microbase(url);
+    mb.autoCancellation(false);
+    mb.authStore.save(cachedAdmin.token, cachedAdmin.record);
+    return mb;
+  }
+
+  if (!pendingAdminLogin) {
+    pendingAdminLogin = (async () => {
+      const mb = new Microbase(url);
+      mb.autoCancellation(false);
+      await mb.collection("_superusers").authWithPassword(email, password);
+      const next: CachedAdminAuth = {
+        url,
+        email,
+        token: mb.authStore.token,
+        record: mb.authStore.record,
+        expiresAt: decodeJwtExpMs(mb.authStore.token),
+      };
+      cachedAdmin = next;
+      return next;
+    })().finally(() => {
+      pendingAdminLogin = null;
+    });
+  }
+
+  const auth = await pendingAdminLogin;
+  const mb = new Microbase(url);
+  mb.autoCancellation(false);
+  mb.authStore.save(auth.token, auth.record);
+  return mb;
+}
+
+export function createPb(event: RequestEvent): Microbase {
+  const mb = new Microbase(getMicrobaseUrl());
+  mb.autoCancellation(false);
+
   const raw = event.cookies.get(AUTH_COOKIE);
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as StoredAuth;
       if (parsed?.token) {
-        pb.authStore.save(parsed.token, parsed.record);
+        mb.authStore.save(parsed.token, parsed.record);
       }
     } catch {
       event.cookies.delete(AUTH_COOKIE, { path: "/" });
@@ -36,7 +131,7 @@ export function createPb(event: RequestEvent): PocketBase {
   }
 
   // Persist any auth changes (login, refresh, logout) back to the cookie.
-  pb.authStore.onChange((token, record) => {
+  mb.authStore.onChange((token, record) => {
     if (!token) {
       event.cookies.delete(AUTH_COOKIE, { path: "/" });
       return;
@@ -45,10 +140,10 @@ export function createPb(event: RequestEvent): PocketBase {
       path: "/",
       httpOnly: true,
       sameSite: "lax",
-      secure: !import.meta.env.DEV,
+      secure: event.url.protocol === "https:",
       maxAge: 60 * 60 * 24 * 7,
     });
   }, true);
 
-  return pb;
+  return mb;
 }

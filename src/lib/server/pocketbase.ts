@@ -1,32 +1,37 @@
 /**
- * PocketBase client factory.
+ * Microbase client factory.
  *
- * Each call returns a *fresh* `PocketBase` instance — the SDK keeps an
+ * Each call returns a *fresh* `Microbase` instance — the SDK keeps an
  * in-memory auth store per instance, and we never want to leak a user's
  * token across requests.
  */
-import PocketBase from "pocketbase";
-import { serverEnv } from "./env";
+import Microbase from "@techasit5415/microbase-sdk";
+import { getMicrobaseUrl } from "$lib/pb/server";
 
-// ─── PocketBase schema typing ────────────────────────────────────────────────
-// Mirror your actual collections here. The SDK does not export a generic
-// `TypedPocketBase`, so we keep the interfaces and pass them where needed
-// for `getOne<T>` / `getList<T>` autocompletion.
+// ─── Microbase schema typing ─────────────────────────────────────────────────
+export interface UserTypeRecord {
+  id: string;
+  type?: string;
+}
+
 export interface UsersRecord {
   id: string;
   email: string;
   username?: string;
   name?: string;
   avatar?: string;
-  user_type?: string | null;
+  iam_role?: string | null;
+  user_type?: string | string[] | null;
   role?: "admin" | "user" | "superadmin";
   verified?: boolean;
   created?: string;
   updated?: string;
+  created_at?: string;
+  updated_at?: string;
   // Quota fields live in dedicated `Quota` / `Total_Quota` collections,
-  // NOT on the user record — see `$lib/server/quota.ts`.
+  // NOT on the user record — see `$lib/server/functions/quota/`.
   expand?: {
-    user_type?: { id: string; type?: string };
+    user_type?: UserTypeRecord | UserTypeRecord[];
   };
 }
 
@@ -44,6 +49,8 @@ export interface PrintJobsRecord {
   updated_by?: string;
   created: string;
   updated: string;
+  created_at?: string;
+  updated_at?: string;
   expand?: {
     user?: UsersRecord;
     created_by?: UsersRecord;
@@ -51,8 +58,13 @@ export interface PrintJobsRecord {
   };
 }
 
-export type AppPocketBase = PocketBase;
+export type AppMicrobase = Microbase;
+export type AppPocketBase = Microbase;
 
-export function createPocketBaseClient(): AppPocketBase {
-  return new PocketBase(serverEnv.pocketbaseUrl);
+export function createMicrobaseClient(): AppMicrobase {
+  const client = new Microbase(getMicrobaseUrl());
+  client.autoCancellation(false);
+  return client;
 }
+
+export const createPocketBaseClient = createMicrobaseClient;

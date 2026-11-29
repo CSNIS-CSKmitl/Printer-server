@@ -4,13 +4,14 @@
 	import { toast } from "$lib/toast";
 	import AlertBanner from "$lib/components/AlertBanner.svelte";
 	import Button from "$lib/components/Button.svelte";
-	import type { ActionData } from "./$types";
+	import type { ActionData, PageData } from "./$types";
 
-	let { form }: { form: ActionData } = $props();
+	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	let oauthLoading = $state(false);
 	let oauthError = $state<string | null>(null);
 	let lastToastedForm: ActionData | null = null;
+	let lastToastedQueryError: string | null = null;
 
 	$effect(() => {
 		if (form && form !== lastToastedForm && form.error) {
@@ -19,41 +20,26 @@
 		}
 	});
 
+	$effect(() => {
+		if (data?.oauthError && data.oauthError !== lastToastedQueryError) {
+			lastToastedQueryError = data.oauthError;
+			oauthError = data.oauthError;
+			toast.error(data.oauthError);
+		}
+	});
+
 	async function signInWithOidc() {
 		oauthLoading = true;
 		oauthError = null;
 		try {
-			const pb = pbBrowser();
-			// Triggers the full client-side OAuth dance: opens the
-			// provider, completes the round-trip, and returns the
-			// freshly-authenticated record. PB auto-creates the user
-			// record on first login.
-			const result = await pb
-				.collection("users")
-				.authWithOAuth2({ provider: "oidc" });
-
-			const res = await fetch("/auth/oidc", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					token: result.token,
-					record: result.record,
-					meta: (result as any).meta,
-				}),
-			});
-			if (!res.ok) throw new Error("failed to persist session");
-			toast.success("เข้าสู่ระบบสำเร็จ กำลังเปลี่ยนหน้า...");
-			// Hard reload so every layout/page load re-runs on the
-			// server with the freshly-set `pb_auth` cookie (and the
-			// just-assigned `user_type`) — `goto()` keeps the client
-			// router state and can miss the new auth.
-			window.location.assign("/");
+			const mb = pbBrowser();
+			const callbackUrl = `${window.location.origin}/auth/oidc`;
+			window.location.assign(mb.getOAuth2Url("scikmitl", callbackUrl));
 		} catch (e: unknown) {
 			oauthError =
 				(e as { message?: string })?.message ??
-				"IAM sign-in failed. Please try again.";
+				"KMITL IAM sign-in failed. Please try again.";
 			toast.error(oauthError);
-		} finally {
 			oauthLoading = false;
 		}
 	}

@@ -3,6 +3,7 @@
 	import { Plus, RefreshCw, Search, Users, X } from "@lucide/svelte";
 	import Button from "$lib/components/Button.svelte";
 	import QuotaBar from "$lib/components/QuotaBar.svelte";
+	import { hasUnlimitedPrinting } from "$lib/roles";
 	import type { UsersRecord } from "$lib/server/pocketbase";
 
 	interface UserWithQuota extends UsersRecord {
@@ -309,7 +310,7 @@
 							</div>
 							<div
 								class="mt-0.5 font-mono text-xs text-muted-app"
-								title="PocketBase ID: {u.id}"
+								title="Microbase ID: {u.id}"
 							>
 								{u.email}
 							</div>
@@ -318,14 +319,14 @@
 							{Array.isArray(u.expand?.user_type) ? u.expand.user_type.map(t => t.type).join(", ") : (u.expand?.user_type?.type ?? "—")}
 						</td>
 						<td class="px-6 py-4 text-secondary-app">
-							{#if ["000000000000002", "000000000000004", "000000000000005", "000000000000006", "000000000000007", "000000000000009", "000000000000010"].includes((Array.isArray(u.user_type) ? u.user_type[0] : (u.expand?.user_type?.id || u.user_type)) ?? "")}
+							{#if hasUnlimitedPrinting(u)}
 								ไม่จำกัด
 							{:else}
 								{quota.tierTotal} หน้า / เทอม
 							{/if}
 						</td>
 						<td class="px-6 py-4">
-							{#if ["000000000000002", "000000000000004", "000000000000005", "000000000000006", "000000000000007", "000000000000009", "000000000000010"].includes((Array.isArray(u.user_type) ? u.user_type[0] : (u.expand?.user_type?.id || u.user_type)) ?? "")}
+							{#if hasUnlimitedPrinting(u)}
 								<div class="text-sm font-medium text-fg-app">
 									<span class="text-accent">ไม่จำกัด</span>
 									<span class="text-muted-app">

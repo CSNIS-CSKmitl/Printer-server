@@ -1,11 +1,11 @@
 // SvelteKit server hook — runs on every request.
 // Resolves the authenticated `users` record into `event.locals.user`
-// AND attaches a per-request PocketBase client to `event.locals.pb`
+// AND attaches a per-request Microbase client to `event.locals.pb`
 // so route handlers don't have to rebuild one from scratch.
 //
 // Note: quota fields are NOT on the `users` record — they live in
 // dedicated collections (`Quota`, `Total_Quota`). Pages that need
-// quota state pull it through `$lib/server/quota.ts` helpers.
+// quota state pull it through `$lib/server/functions/quota/` helpers.
 
 import type { Handle } from "@sveltejs/kit";
 import { building } from "$app/environment";
@@ -20,8 +20,8 @@ import {
   hasRole,
 } from "$lib/roles";
 
-// Start background print job monitor every 500ms
-if (!building) startPrintJobMonitor(500);
+// Start background print job monitor every 5s
+if (!building) startPrintJobMonitor(5000);
 
 function resolveRole(record: any): UserRole {
   if (hasRole(record, "head")) return "head";
@@ -68,20 +68,19 @@ export const handle: Handle = async ({ event, resolve }) => {
             .getFirstListItem("");
 
           // ข. ทำการสร้าง Record ใหม่ในคอลเลกชัน "Quota" (ตารางลูก)
-          const newQuota = await pbAdmin.collection("Quota").create(
-            {
-              user: [userId],
-              Total_Quota: [defaultMaster.id],
-              Add_Quota: 0,
-              Use: 0,
-            },
-            { expand: "Total_Quota" },
-          );
+          // หมายเหตุ: คอลัมน์ user และ Total_Quota ใน Microbase เป็น relation (max_select=1 / text)
+          const newQuota = await pbAdmin.collection("Quota").create({
+            user: userId,
+            Total_Quota: defaultMaster.id,
+            Add_Quota: 0,
+            Use: 0,
+          });
 
           // จัดการโครงสร้างอ็อบเจกต์ให้ตรงกับ session/locals
           quotaRecord = {
             id: newQuota.id,
             user: userId,
+            Add_Quota: 0,
             expand: {
               Total_Quota: {
                 id: defaultMaster.id,
@@ -109,6 +108,10 @@ export const handle: Handle = async ({ event, resolve }) => {
         ? (full.user_type[0] ?? null)
         : (full.user_type ?? null);
 
+      const expandedTier = Array.isArray(quotaRecord?.expand?.Total_Quota)
+        ? quotaRecord.expand.Total_Quota[0]
+        : quotaRecord?.expand?.Total_Quota;
+
       // 3. แนบสถานะโควต้าที่ใช้งานได้จริงเข้าไปใน session ของผู้ใช้
       event.locals.user = {
         id: full.id,
@@ -124,9 +127,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
         quota: {
           id: quotaRecord?.id ?? null,
-          total:
-            (quotaRecord?.expand?.Total_Quota?.Total_Quota ?? 0) +
-            (quotaRecord?.Add_Quota ?? 0), // สิทธิ์ทั้งหมด (สิทธิ์หลัก + โบนัส)
+          total: (expandedTier?.Total_Quota ?? 0) + (quotaRecord?.Add_Quota ?? 0), // สิทธิ์ทั้งหมด (สิทธิ์หลัก + โบนัส)
           used: quotaRecord?.Use ?? 0, // จำนวนหน้าใช้ไปล่าสุด (เช่น 0)
         },
       };

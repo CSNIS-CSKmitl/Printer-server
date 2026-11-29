@@ -12,11 +12,22 @@ export function startPrintJobMonitor(intervalMs = 5000): void {
     `[Monitor] Starting print job monitor (interval: ${intervalMs}ms)...`,
   );
 
-  // Run immediately once
-  checkPrintJobsStatus();
+  let running = false;
+  const runTick = async () => {
+    if (running) return;
+    running = true;
+    try {
+      await checkPrintJobsStatus();
+    } finally {
+      running = false;
+    }
+  };
 
-  const interval = setInterval(async () => {
-    await checkPrintJobsStatus();
+  // Run immediately once
+  void runTick();
+
+  const interval = setInterval(() => {
+    void runTick();
   }, intervalMs);
 
   (globalThis as any)[GLOBAL_MONITOR_KEY] = interval;

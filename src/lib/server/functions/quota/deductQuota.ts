@@ -20,21 +20,27 @@ export async function deductQuota(
     try {
       row = await adminPb
         .collection("Quota")
-        .getFirstListItem<QuotaRow>(`user="${userId}"`, {
-          expand: "Total_Quota",
-        });
+        .getFirstListItem<QuotaRow>(
+          adminPb.filter("user = {:userId}", { userId }),
+          {
+            expand: "Total_Quota",
+          },
+        );
     } catch {
       // หากไม่มีข้อมูลโควต้าในฐานข้อมูล ให้สร้างขึ้นมาใหม่
       const defaultPkg = await getDefaultPackage(pb);
-      row = await adminPb.collection("Quota").create<QuotaRow>(
-        {
-          user: [userId],
-          Total_Quota: [defaultPkg.id],
-          Add_Quota: 0,
-          Use: 0,
-        },
-        { expand: "Total_Quota" },
-      );
+      const created = await adminPb.collection("Quota").create<QuotaRow>({
+        user: userId,
+        Total_Quota: defaultPkg.id,
+        Add_Quota: 0,
+        Use: 0,
+      });
+      row = {
+        ...created,
+        expand: created.expand?.Total_Quota
+          ? created.expand
+          : { Total_Quota: defaultPkg },
+      };
     }
 
     const isUnlimited =
@@ -49,12 +55,14 @@ export async function deductQuota(
     const updatedRow = await adminPb.collection("Quota").update<QuotaRow>(
       row.id,
       {
-        Use: row.Use + pages,
+        Use: (row.Use ?? 0) + pages,
       },
-      { expand: "Total_Quota" },
     );
 
-    return calculateSnapshot(updatedRow);
+    return calculateSnapshot({
+      ...updatedRow,
+      expand: updatedRow.expand?.Total_Quota ? updatedRow.expand : row.expand,
+    });
   } catch (err) {
     console.error("[Quota] deductQuota failed:", err);
     return null;

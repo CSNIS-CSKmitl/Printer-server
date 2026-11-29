@@ -1,7 +1,8 @@
-import { error, redirect, type Actions } from "@sveltejs/kit";
+import { error, isHttpError, redirect, type Actions } from "@sveltejs/kit";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { MicrobaseError } from "@techasit5415/microbase-sdk";
 import {
   createPocketBaseClient,
   type PrintJobsRecord,
@@ -21,25 +22,26 @@ import { env } from "$env/dynamic/private";
 import { getUploadLimit } from "$lib/upload-limit";
 
 /**
- * Type guard for PocketBase SDK errors. `ClientResponseError` carries
- * the parsed response body under `response` (and `originalError`),
- * including the per-field validation map. We use it to surface the
- * exact field the schema rejected.
+ * Extract per-field validation details from Microbase SDK errors when available.
  */
-interface PBFieldErrors {
+interface DbFieldErrors {
   [key: string]: unknown;
 }
 
-interface PBClientErrorShape {
-  status: number;
-  response?: { data?: PBFieldErrors; message?: string };
-  originalError?: { data?: PBFieldErrors };
-}
-
-function isClientResponseError(err: unknown): err is PBClientErrorShape {
-  if (typeof err !== "object" || err === null) return false;
-  const obj = err as { status?: unknown; response?: unknown };
-  return typeof obj.status === "number" && obj.response !== undefined;
+function getDbFieldErrors(err: unknown): DbFieldErrors | undefined {
+  if (err instanceof MicrobaseError && err.data && typeof err.data === "object") {
+    const data = err.data as { data?: DbFieldErrors };
+    if (data.data && typeof data.data === "object") {
+      return data.data;
+    }
+  }
+  if (typeof err === "object" && err !== null && "response" in err) {
+    const resp = (err as { response?: { data?: DbFieldErrors } }).response;
+    if (resp?.data && typeof resp.data === "object") {
+      return resp.data;
+    }
+  }
+  return undefined;
 }
 const ALLOWED_MIME = new Set([
   "application/pdf",
@@ -61,7 +63,10 @@ export const load: PageServerLoad = async ({ locals }) => {
   const pb = createPocketBaseClient();
   pb.authStore.save(locals.user.token);
 
-  const filter = `user="${locals.user.id}" && printer_name="${serverEnv.printerName}"`;
+  const filter = pb.filter("user = {:userId} && printer_name = {:printer}", {
+    userId: locals.user.id,
+    printer: serverEnv.printerName,
+  });
 
   const [quota, jobsResult] = await Promise.all([
     getQuota(pb, locals.user.id),
@@ -76,7 +81,10 @@ export const load: PageServerLoad = async ({ locals }) => {
   const queueResult = await pb
     .collection("print_jobs")
     .getList<PrintJobsRecord>(1, 200, {
-      filter: `printer_name="${serverEnv.printerName}" && (status="processing" || status="pending")`,
+      filter: pb.filter(
+        'printer_name = {:printer} && (status = "processing" || status = "pending")',
+        { printer: serverEnv.printerName },
+      ),
       sort: "created",
       fields: "id,created,status,user",
     });
@@ -291,16 +299,9 @@ export const actions: Actions = {
       // also appears in the UI.
       console.error("[user/print] failed for", locals.user.id, err);
 
-      // Surface PB field-level validation details when the SDK
-      // exposes them via `response.data`. The top-level
-      // `err.message` is just "Failed to create record." which
-      // is useless — the per-field map tells us which column
-      // actually failed (e.g. `{user: {"code":"validation_required"}}`).
-      const pbFieldErrors = isClientResponseError(err)
-        ? err.response?.data
-        : undefined;
+      const pbFieldErrors = getDbFieldErrors(err);
       if (pbFieldErrors && Object.keys(pbFieldErrors).length > 0) {
-        console.error("[user/print] PB field errors:", pbFieldErrors);
+        console.error("[user/print] Microbase field errors:", pbFieldErrors);
       }
 
       // Try to refund the reservation and mark the job as failed.
@@ -394,7 +395,7 @@ export const actions: Actions = {
       }
       return { ok: true, message: "ยกเลิกงานพิมพ์เรียบร้อย" };
     } catch (e) {
-      if (e instanceof Error && "status" in e) throw e;
+      if (isHttpError(e)) throw e;
       return { ok: false, message: "ไม่สามารถยกเลิกงานได้" };
     }
   },

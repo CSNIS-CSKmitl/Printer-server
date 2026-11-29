@@ -1,13 +1,13 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces
-import type PocketBase from "pocketbase";
+import type Microbase from "@techasit5415/microbase-sdk";
 import type { UserRole } from "$lib/types/role";
 
 declare global {
   namespace App {
     // interface Error {}
     interface Locals {
-      pb: PocketBase;
+      pb: Microbase;
       user: {
         id: string;
         email: string;
@@ -18,7 +18,7 @@ declare global {
         isAdmin?: boolean;
         isUnlimited?: boolean;
         user_type_id: string | null;
-        /** PB auth token — kept on the locals payload so server actions
+        /** Microbase auth token — kept on the locals payload so server actions
          * can rehydrate a fresh client without re-validating the cookie. */
         token: string;
         /** User quota information fetched/created during hook resolution */

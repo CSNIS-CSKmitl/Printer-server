@@ -26,6 +26,6 @@
   },
   "dependencies": {
     "@lucide/svelte": "^1.21.0",
-    "pocketbase": "^0.27.0"
+    "@techasit5415/microbase-sdk": "file:packages/microbase-sdk"
   }
 }
