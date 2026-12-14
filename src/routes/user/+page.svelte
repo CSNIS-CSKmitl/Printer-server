@@ -118,7 +118,7 @@
 					โควต้าคงเหลือ (Quota Remaining)
 				</p>
 				<p class="mt-1 text-2xl font-semibold text-fg-app tabular-nums">
-					{#if (data.user?.isUnlimited || ['000000000000002', '000000000000004', '000000000000005', '000000000000006', '000000000000007', '000000000000009', '000000000000010'].includes(data.user?.user_type_id ?? ''))}
+					{#if (data.user?.isUnlimited || ['000000000000002', '000000000000004', '000000000000005', '000000000000009'].includes(data.user?.user_type_id ?? ''))}
 						<span class="text-accent font-sans text-lg">ไม่จำกัด (Unlimited)</span>
 					{:else}
 						<span
@@ -134,7 +134,7 @@
 					{/if}
 				</p>
 			</div>
-			{#if (data.user?.isUnlimited || ['000000000000002', '000000000000004', '000000000000005', '000000000000006', '000000000000007', '000000000000009', '000000000000010'].includes(data.user?.user_type_id ?? ''))}
+			{#if (data.user?.isUnlimited || ['000000000000002', '000000000000004', '000000000000005', '000000000000009'].includes(data.user?.user_type_id ?? ''))}
 				<div class="text-right">
 					<p class="text-xs font-mono text-muted-app">
 						ใช้ไปแล้ว {data.quota.used} หน้า

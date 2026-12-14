@@ -1,4 +1,4 @@
-import { error, redirect, type Actions } from "@sveltejs/kit";
+import { error, fail, redirect, type Actions } from "@sveltejs/kit";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -6,6 +6,7 @@ import {
   createPocketBaseClient,
   type PrintJobsRecord,
 } from "$lib/server/pocketbase";
+import { getAdminClient } from "$lib/server/functions/pocketbase/getAdminClient";
 import { safeUnlink } from "$lib/server/functions/print/safeUnlink";
 import { submitPrintJob } from "$lib/server/functions/print/submitPrintJob";
 import { recordInitialPrinterCounter } from "$lib/server/functions/monitor/getPrinterHardwareStatus";
@@ -14,6 +15,10 @@ import { getPageCountOfFile } from "$lib/server/functions/print/getPageCountOfFi
 import { deductQuota } from "$lib/server/functions/quota/deductQuota";
 import { getQuota } from "$lib/server/functions/quota/getQuota";
 import { refundQuota } from "$lib/server/functions/quota/refundQuota";
+import {
+  recordChargedJob,
+  consumeRefundAllowance,
+} from "$lib/server/functions/quota/quotaLedger";
 import { clearSession } from "$lib/server/functions/session/clearSession";
 import { serverEnv } from "$lib/server/env";
 import type { PageServerLoad } from "./$types";
@@ -140,7 +145,10 @@ export const actions: Actions = {
       String(data.get("pagesPerSheet") ?? "1"),
       10,
     );
-    const pagesPerSheet: 1 | 2 | 4 = nupRaw === 2 || nupRaw === 4 ? nupRaw : 1;
+    const ALLOWED_NUP = new Set([1, 2, 4, 8, 16, 32]);
+    const pagesPerSheet = (
+      ALLOWED_NUP.has(nupRaw) ? nupRaw : 1
+    ) as 1 | 2 | 4 | 8 | 16 | 32;
 
     const colorRaw = String(data.get("color") ?? "color");
     const color: "color" | "mono" = colorRaw === "mono" ? "mono" : "color";
@@ -215,10 +223,12 @@ export const actions: Actions = {
         printer_name: serverEnv.teacherPrinterName,
       };
       console.log("[user/print/teacher] create payload:", jobPayload);
-      const created = await pb
+      const adminPb = await getAdminClient();
+      const created = await adminPb
         .collection("print_jobs")
         .create<PrintJobsRecord>(jobPayload);
       jobRecordId = created.id;
+      recordChargedJob(created.id, chargedPages);
 
       await recordInitialPrinterCounter(
         created.id,
@@ -235,7 +245,7 @@ export const actions: Actions = {
         printerName: serverEnv.teacherPrinterName,
       });
 
-      await pb.collection("print_jobs").update<PrintJobsRecord>(created.id, {
+      await adminPb.collection("print_jobs").update<PrintJobsRecord>(created.id, {
         updated_by: locals.user.id,
         status: "processing",
         cups_job_id: result.jobId,
@@ -272,7 +282,8 @@ export const actions: Actions = {
       }
       if (jobRecordId) {
         try {
-          await pb
+          const adminPb = await getAdminClient();
+          await adminPb
             .collection("print_jobs")
             .update<PrintJobsRecord>(jobRecordId, {
               status: "failed",
@@ -317,11 +328,19 @@ export const actions: Actions = {
     pb.authStore.save(locals.user.token);
 
     try {
-      const job = await pb
-        .collection("print_jobs")
-        .getOne<PrintJobsRecord>(jobId);
+      let job: PrintJobsRecord;
+      try {
+        job = await pb
+          .collection("print_jobs")
+          .getOne<PrintJobsRecord>(jobId);
+      } catch (fetchErr: any) {
+        if (fetchErr?.status === 404) {
+          return fail(404, { ok: false, message: "ไม่พบงานพิมพ์" });
+        }
+        return fail(403, { ok: false, message: "ไม่มีสิทธิ์เข้าถึงงานพิมพ์นี้" });
+      }
       if (job.user !== locals.user.id && !locals.user.isAdmin) {
-        throw error(403, "Forbidden");
+        return fail(403, { ok: false, message: "Forbidden" });
       }
       if (job.status !== "pending" && job.status !== "processing") {
         return { ok: false, message: "ไม่สามารถยกเลิกงานที่พิมพ์เสร็จแล้ว" };
@@ -329,14 +348,22 @@ export const actions: Actions = {
 
       const isCancelledByAdmin =
         !!locals.user.isAdmin && job.user !== locals.user.id;
-      await pb.collection("print_jobs").update(jobId, {
+      const adminPb = await getAdminClient();
+      await adminPb.collection("print_jobs").update(jobId, {
         status: "failed",
         error_message: isCancelledByAdmin
           ? "Cancelled by admin"
           : "Cancelled by user",
       });
       try {
-        await refundQuota(pb, job.user, job.pages);
+        const safeRefund = consumeRefundAllowance(
+          job.id,
+          job.pages,
+          job.created,
+        );
+        if (safeRefund > 0) {
+          await refundQuota(pb, job.user, safeRefund);
+        }
       } catch {
         /* swallow */
       }
@@ -344,9 +371,8 @@ export const actions: Actions = {
         await cancelPrintJob(job.cups_job_id, job.printer_name);
       }
       return { ok: true, message: "ยกเลิกงานพิมพ์เรียบร้อย" };
-    } catch (e) {
-      if (e instanceof Error && "status" in e) throw e;
-      return { ok: false, message: "ไม่สามารถยกเลิกงานได้" };
+    } catch {
+      return fail(500, { ok: false, message: "ไม่สามารถยกเลิกงานได้" });
     }
   },
 

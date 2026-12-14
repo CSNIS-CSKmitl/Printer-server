@@ -9,8 +9,15 @@ export const trailingSlash = "ignore";
  * its own lookup.
  */
 export const load: LayoutServerLoad = async ({ locals }) => {
+  if (!locals.user) {
+    return {
+      user: null,
+      discordLink: serverEnv.discordLink,
+    };
+  }
+  const { token: _token, ...safeUser } = locals.user;
   return {
-    user: locals.user,
+    user: safeUser,
     discordLink: serverEnv.discordLink,
   };
 };

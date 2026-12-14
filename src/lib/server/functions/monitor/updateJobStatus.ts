@@ -1,6 +1,7 @@
 import type { ClientResponseError } from "pocketbase";
 import type { AppPocketBase, PrintJobsRecord } from "../../pocketbase";
 import { refundQuota } from "../quota/refundQuota";
+import { consumeRefundAllowance } from "../quota/quotaLedger";
 import {
   inactiveTimestamps,
   missingJobTimestamps,
@@ -39,12 +40,18 @@ export async function updateJobStatus(
     return;
   }
 
-  const pagesToRefund =
+  const requestedRefund =
     refundPages !== undefined
       ? refundPages
       : newStatus === "failed"
         ? job.pages
         : 0;
+
+  const pagesToRefund = consumeRefundAllowance(
+    job.id,
+    requestedRefund,
+    job.created,
+  );
 
   if (pagesToRefund > 0) {
     try {

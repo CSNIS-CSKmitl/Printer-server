@@ -49,7 +49,15 @@ interface OAuthCompletePayload {
   };
 }
 
-export const POST: RequestHandler = async ({ request, cookies }) => {
+export const POST: RequestHandler = async ({ request, cookies, url }) => {
+  const origin = request.headers.get("origin");
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if ((origin && origin !== url.origin) || fetchSite === "cross-site") {
+    return json(
+      { ok: false, error: "Cross-origin request forbidden" },
+      { status: 403 },
+    );
+  }
   const payload = (await request.json()) as OAuthCompletePayload;
   if (!payload?.token || !payload?.record?.id) {
     return json({ ok: false, error: "invalid payload" }, { status: 400 });
