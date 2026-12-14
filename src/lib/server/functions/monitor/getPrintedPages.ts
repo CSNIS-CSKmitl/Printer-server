@@ -46,7 +46,11 @@ export async function getPrintedPages(
         );
         const isLogEnabled = tailOut.trim().length > 0;
         return { printed: 0, isLogEnabled };
-      } catch {
+      } catch (tailErr) {
+        console.warn(
+          "[Monitor] Unable to inspect CUPS page_log:",
+          tailErr instanceof Error ? tailErr.message : tailErr,
+        );
         return { printed: 0, isLogEnabled: false };
       }
     }

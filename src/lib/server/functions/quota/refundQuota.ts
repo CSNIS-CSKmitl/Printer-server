@@ -28,7 +28,8 @@ export async function refundQuota(
         { expand: "Total_Quota" },
       );
       return calculateSnapshot(updatedRow);
-    } catch {
+    } catch (err) {
+      console.error(`[Quota] refundQuota failed for ${userId}:`, err);
       return getQuota(pb, userId);
     }
   });

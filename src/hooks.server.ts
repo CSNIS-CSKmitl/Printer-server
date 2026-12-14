@@ -11,6 +11,11 @@ import type { Handle } from "@sveltejs/kit";
 import { building } from "$app/environment";
 import { createPb } from "$lib/pb/server";
 import type { UserRole } from "$lib/types";
+import {
+  createHandleError,
+  logError,
+  resolveRequestId,
+} from "$lib/server/error";
 import { startPrintJobMonitor } from "$lib/server/functions/monitor/startPrintJobMonitor";
 import { getAdminClient } from "$lib/server/functions/pocketbase/getAdminClient";
 import {
@@ -38,6 +43,7 @@ function resolveEmail(record: any): string {
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
+  const requestId = resolveRequestId(event);
   event.locals.pb = createPb(event);
 
   const pb = event.locals.pb;
@@ -95,10 +101,10 @@ export const handle: Handle = async ({ event, resolve }) => {
             `[Hooks] Auto-created initial Quota record for user: ${userId} linking to Master Quota Tier: ${defaultMaster.id}`,
           );
         } catch (createErr) {
-          console.error(
-            "Failed to auto-create quota entry on login:",
-            createErr,
-          );
+          logError("hooks.handle.autoCreateQuota", createErr, {
+            requestId,
+            userId,
+          });
         }
       }
 
@@ -130,7 +136,12 @@ export const handle: Handle = async ({ event, resolve }) => {
           used: quotaRecord?.Use ?? 0, // จำนวนหน้าใช้ไปล่าสุด (เช่น 0)
         },
       };
-    } catch {
+    } catch (authErr) {
+      logError("hooks.handle.authRefresh", authErr, {
+        requestId,
+        level: "warn",
+        path: event.url.pathname,
+      });
       pb.authStore.clear();
       event.locals.user = null;
     }
@@ -139,9 +150,12 @@ export const handle: Handle = async ({ event, resolve }) => {
   }
 
   const response = await resolve(event);
+  response.headers.set("x-request-id", requestId);
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
   return response;
 };
+
+export const handleError = createHandleError("printer-server");

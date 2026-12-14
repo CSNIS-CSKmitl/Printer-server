@@ -7,8 +7,11 @@ function sourceIp(event: RequestEvent): string {
   let remoteAddress = "";
   try {
     remoteAddress = event.getClientAddress();
-  } catch {
-    /* unavailable in some adapters */
+  } catch (err) {
+    console.warn(
+      "[audit] Unable to resolve client address:",
+      err instanceof Error ? err.message : err,
+    );
   }
   return resolveClientIp({
     headers: Object.fromEntries(event.request.headers.entries()),

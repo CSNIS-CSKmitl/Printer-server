@@ -69,7 +69,11 @@ export async function getPrinterIp(printerName: string): Promise<string | null> 
     const ip = match ? match[1] : null;
     printerIpCache.set(sanitized, ip);
     return ip;
-  } catch {
+  } catch (err) {
+    console.warn(
+      `[Monitor] lpstat -v failed for ${sanitized}:`,
+      err instanceof Error ? err.message : err,
+    );
     printerIpCache.set(sanitized, null);
     return null;
   }
@@ -97,8 +101,12 @@ export async function getPrinterHardwareStatus(
     );
 
     return parseIppPrinterAttributes(stdout);
-  } catch {
+  } catch (err) {
     // Non-fatal fallback if printer does not respond on IPP
+    console.warn(
+      `[Monitor] ipptool status query failed for ${printerName}:`,
+      err instanceof Error ? err.message : err,
+    );
     return null;
   }
 }
@@ -123,7 +131,11 @@ export async function getPrinterCompletedJobs(
       },
     );
     return parseIppCompletedJobs(stdout);
-  } catch {
+  } catch (err) {
+    console.warn(
+      `[Monitor] ipptool completed jobs query failed for ${printerName}:`,
+      err instanceof Error ? err.message : err,
+    );
     return null;
   }
 }
@@ -152,8 +164,8 @@ export async function getPrinterPageCounter(
       clearTimeout(timer);
       try {
         socket.close();
-      } catch {
-        // ignore
+      } catch (closeErr) {
+        console.warn("[Monitor] SNMP socket close error:", closeErr);
       }
       resolve(value);
     };
@@ -187,8 +199,12 @@ export async function recordInitialPrinterCounter(
         `[Monitor] Recorded initial SNMP page counter for job ${jobId} on ${printerName}: ${counter}`,
       );
     }
-  } catch {
+  } catch (err) {
     // Non-fatal
+    console.warn(
+      `[Monitor] Failed to record initial SNMP counter for job ${jobId}:`,
+      err instanceof Error ? err.message : err,
+    );
   }
 }
 

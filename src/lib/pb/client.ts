@@ -87,8 +87,8 @@ export function pbBrowser(): PocketBase {
     try {
       const parsed = JSON.parse(value) as StoredAuth;
       if (parsed?.token) pb.authStore.save(parsed.token, parsed.record);
-    } catch {
-      /* ignore corrupt cookie */
+    } catch (err) {
+      console.warn("[pbBrowser] Corrupt auth cookie ignored:", err);
     }
   }
 

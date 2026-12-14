@@ -4,10 +4,8 @@
 	import { invalidateAll } from "$app/navigation";
 	import { navigating } from "$app/state";
 	import { toast } from "$lib/toast";
-	import AlertBanner from "$lib/components/AlertBanner.svelte";
-	import QuotaBar from "$lib/components/QuotaBar.svelte";
-	import StagedPrintForm from "$lib/components/Print-Com/user/StagedPrintForm.svelte";
-	import UserJobsTable from "$lib/components/Print-Com/user/UserJobsTable.svelte";
+	import { AlertBanner, QuotaBar } from "$lib/components/ui";
+	import { StagedPrintForm, UserJobsTable } from "$lib/components/Print-Com/user";
 	import type { PageData, ActionData } from "./$types";
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();

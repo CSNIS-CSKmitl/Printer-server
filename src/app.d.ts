@@ -5,8 +5,13 @@ import type { UserRole } from "$lib/types/role";
 
 declare global {
   namespace App {
-    // interface Error {}
+    interface Error {
+      message: string;
+      code?: string;
+      requestId?: string;
+    }
     interface Locals {
+      requestId?: string;
       pb: PocketBase;
       user: {
         id: string;

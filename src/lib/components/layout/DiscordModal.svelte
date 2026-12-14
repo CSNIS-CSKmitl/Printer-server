@@ -2,7 +2,7 @@
 	import { onDestroy } from "svelte";
 	import { fade, scale } from "svelte/transition";
 	import { Check, Copy, ExternalLink, X } from "@lucide/svelte";
-	import Discord from "$lib/components/icons/Discord.svelte";
+	import { Discord } from "$lib/components/icons";
 	import { createQrSvg } from "$lib/utils/qrcodegen";
 	import { toast } from "$lib/toast";
 

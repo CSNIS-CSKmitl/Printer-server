@@ -3,10 +3,8 @@
 	import { pbBrowser } from '$lib/pb/client';
 	import { invalidateAll } from '$app/navigation';
 	import { toast } from '$lib/toast';
-	import AlertBanner from '$lib/components/AlertBanner.svelte';
-	import PrintQueueTable from '$lib/components/Print-Com/admin/PrintQueueTable.svelte';
-	import UserQuotasTable from '$lib/components/Print-Com/admin/UserQuotasTable.svelte';
-	import AdminStats from '$lib/components/Print-Com/admin/AdminStats.svelte';
+	import { AlertBanner } from '$lib/components/ui';
+	import { AdminStats, PrintQueueTable, UserQuotasTable } from '$lib/components/Print-Com/admin';
 	import {
 		filterPrintJobs,
 		type PrintDrilldownFilter,

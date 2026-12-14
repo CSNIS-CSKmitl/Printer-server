@@ -1,19 +1,38 @@
 <script lang="ts">
 	import "./layout.css";
 	import { version } from "$app/environment";
+	import { onNavigate } from "$app/navigation";
 	import { page } from "$app/state";
 	import { fly } from "svelte/transition";
 	import { AlertCircle, CheckCircle2, Info, X } from "@lucide/svelte";
-	import Navbar from "$lib/components/Navbar.svelte";
-	import AnnouncementCenter from "$lib/components/AnnouncementCenter.svelte";
+	import { AnnouncementCenter, Navbar } from "$lib/components/layout";
+	import { LegalConsent } from "$lib/components/legal";
 	import { toast } from "$lib/toast";
 	import type { LayoutData } from "./$types";
 	import type { Snippet } from "svelte";
-	import LegalConsent from "$lib/components/LegalConsent.svelte";
 
 	let { data, children }: { data: LayoutData; children: Snippet } = $props();
 	let announcementOpen = $state(false);
 	let isLegalPage = $derived(['/privacy', '/terms'].includes(page.url.pathname.replace(/\/$/, '')));
+
+	onNavigate((navigation) => {
+		if (typeof document === "undefined" || typeof document.startViewTransition !== "function") {
+			return;
+		}
+		if (navigation.from?.url.pathname === navigation.to?.url.pathname) {
+			return;
+		}
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			return;
+		}
+
+		return new Promise<void>((resolve) => {
+			document.startViewTransition(async () => {
+				resolve();
+				await navigation.complete;
+			});
+		});
+	});
 </script>
 
 <svelte:head><title>Print Server</title></svelte:head>

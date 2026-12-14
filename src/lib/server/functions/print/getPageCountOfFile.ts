@@ -47,8 +47,8 @@ export async function getPageCountOfFile(
       if (match) {
         return parseInt(match[1], 10);
       }
-    } catch {
-      /* fallback to 1 */
+    } catch (err) {
+      console.warn("[PageCount] Failed to parse PS %%Pages, defaulting to 1:", err);
     }
   }
 

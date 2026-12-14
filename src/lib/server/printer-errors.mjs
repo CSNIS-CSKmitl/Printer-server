@@ -73,8 +73,18 @@ export async function checkCupsErrorLog(cupsJobId) {
     if (parsed.isError && parsed.message) {
       return parsed.message;
     }
-  } catch {
-    // error_log might not exist or be accessible in non-root environments
+  } catch (err) {
+    // error_log might not exist or be accessible in non-root environments; grep exits with 1 when no lines match
+    const exitCode =
+      typeof err === "object" && err !== null && "code" in err
+        ? err.code
+        : undefined;
+    if (exitCode !== 1) {
+      console.warn(
+        "[printer-errors] Unable to read CUPS error_log:",
+        err instanceof Error ? err.message : err,
+      );
+    }
   }
   return null;
 }

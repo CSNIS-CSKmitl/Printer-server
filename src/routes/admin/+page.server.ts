@@ -279,7 +279,13 @@ export const actions: Actions = {
       const job = await locals.pb
         .collection("print_jobs")
         .getOne<PrintJobsRecord>(jobId)
-        .catch(() => null);
+        .catch((err) => {
+          console.warn(
+            `[admin/remove] Unable to fetch job ${jobId} metadata before delete:`,
+            err instanceof Error ? err.message : err,
+          );
+          return null;
+        });
       await locals.pb.collection("print_jobs").delete(jobId);
       await writeAdminAction({
         actorId: locals.user.id,

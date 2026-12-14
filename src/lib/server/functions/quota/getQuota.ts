@@ -20,7 +20,11 @@ export async function getQuota(
         expand: "Total_Quota", // ขยาย Relation
       });
     return calculateSnapshot(row);
-  } catch {
+  } catch (lookupErr) {
+    console.warn(
+      `[Quota] Quota lookup failed for ${userId}, attempting auto-create:`,
+      lookupErr instanceof Error ? lookupErr.message : lookupErr,
+    );
     // ถ้าไม่เคยมีข้อมูล สร้างข้อมูลใหม่ลงในตาราง Quota
     try {
       const defaultPkg = await getDefaultPackage(pb);

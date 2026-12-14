@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { LogIn, Lock, User } from "@lucide/svelte";
 	import { pbBrowser } from "$lib/pb/client";
+	import { extractErrorInfo, extractErrorMessage } from "$lib/error";
 	import { toast } from "$lib/toast";
-	import AlertBanner from "$lib/components/AlertBanner.svelte";
-	import Button from "$lib/components/Button.svelte";
+	import { AlertBanner, Button } from "$lib/components/ui";
 	import type { ActionData } from "./$types";
 
 	let { form }: { form: ActionData } = $props();
@@ -15,7 +15,7 @@
 	$effect(() => {
 		if (form && form !== lastToastedForm && form.error) {
 			lastToastedForm = form;
-			toast.error(form.error);
+			toast.error(extractErrorMessage(form.error, "เกิดข้อผิดพลาดในการเข้าสู่ระบบ"));
 		}
 	});
 
@@ -41,7 +41,18 @@
 					meta: (result as any).meta,
 				}),
 			});
-			if (!res.ok) throw new Error("failed to persist session");
+			if (!res.ok) {
+				let payload: unknown = null;
+				try {
+					payload = await res.json();
+				} catch (parseErr) {
+					console.warn("[login] Failed to parse OIDC error payload:", parseErr);
+				}
+				const info = extractErrorInfo(payload, "ไม่สามารถยืนยันตัวตนได้ กรุณาลองใหม่อีกครั้ง");
+				throw new Error(
+					info.requestId ? `${info.message} (Ref: ${info.requestId})` : info.message,
+				);
+			}
 			toast.success("เข้าสู่ระบบสำเร็จ กำลังเปลี่ยนหน้า...");
 			// Hard reload so every layout/page load re-runs on the
 			// server with the freshly-set `pb_auth` cookie (and the
@@ -49,9 +60,10 @@
 			// router state and can miss the new auth.
 			window.location.assign("/");
 		} catch (e: unknown) {
-			oauthError =
-				(e as { message?: string })?.message ??
-				"IAM sign-in failed. Please try again.";
+			oauthError = extractErrorMessage(
+				e,
+				"IAM sign-in failed. Please try again.",
+			);
 			toast.error(oauthError);
 		} finally {
 			oauthLoading = false;
@@ -148,7 +160,7 @@
 			</label>
 
 			{#if form?.error}
-				<AlertBanner variant="error" message={form.error} />
+				<AlertBanner variant="error" message={extractErrorMessage(form.error, "เกิดข้อผิดพลาดในการเข้าสู่ระบบ")} />
 			{/if}
 
 			<Button variant="secondary" type="submit" fullWidth>

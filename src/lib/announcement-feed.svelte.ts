@@ -1,4 +1,5 @@
 import type { PublicAnnouncement } from "$lib/announcements";
+import { extractErrorMessage } from "$lib/error";
 export class AnnouncementFeed {
   items = $state<PublicAnnouncement[]>([]);
   selected = $state<PublicAnnouncement | null>(null);
@@ -26,7 +27,15 @@ export class AnnouncementFeed {
         signal: this.controller.signal,
         cache: "no-store",
       });
-      if (!response.ok) throw new Error("Announcements unavailable");
+      if (!response.ok) {
+        let payload: unknown = null;
+        try {
+          payload = await response.json();
+        } catch (parseErr) {
+          console.warn("[announcements] Non-JSON error response:", parseErr);
+        }
+        throw new Error(extractErrorMessage(payload, "Announcements unavailable"));
+      }
       const result = (await response.json()) as {
         items: PublicAnnouncement[];
         configured: boolean;
@@ -36,7 +45,10 @@ export class AnnouncementFeed {
       this.accept(
         result.configured ? result.items : this.fallback ? [this.fallback] : [],
       );
-    } catch {
+    } catch (err) {
+      if (!(err instanceof DOMException && err.name === "AbortError")) {
+        console.warn("[announcements] Failed to refresh announcements:", err);
+      }
       if (!this.stopped) {
         this.unavailable = true;
         // Keep the last successfully fetched announcements during an outage.
@@ -77,7 +89,9 @@ export class AnnouncementFeed {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ announcement: item.id, revision: item.revision }),
-    }).catch(() => {});
+    }).catch((err) => {
+      console.warn("[announcements] Failed to record read receipt:", err);
+    });
   }
   markRead() {
     for (const item of this.items) {

@@ -11,7 +11,11 @@ export async function getDefaultPackage(
     return await adminPb
       .collection("Total_Quota")
       .getFirstListItem<TotalQuotaPackage>("");
-  } catch {
+  } catch (lookupErr) {
+    console.warn(
+      "[Quota] Default Total_Quota package not found, creating one:",
+      lookupErr instanceof Error ? lookupErr.message : lookupErr,
+    );
     return (await adminPb.collection("Total_Quota").create({
       Total_Quota: serverEnv.defaultQuotaPages || 500,
     })) as TotalQuotaPackage;

@@ -28,7 +28,11 @@ export async function adjustRemaining(
     );
 
     return calculateSnapshot(updatedRow);
-  } catch {
+  } catch (err) {
+    console.warn(
+      `[Quota] Quota lookup/update failed for ${userId}, creating default row:`,
+      err instanceof Error ? err.message : err,
+    );
     // ถ้าไม่เคยมีฐานข้อมูลโควต้า สร้างใหม่เลย
     const defaultPkg = await getDefaultPackage(pb);
     const newRow = await pb.collection("Quota").create<QuotaRow>(

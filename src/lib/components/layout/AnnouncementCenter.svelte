@@ -21,21 +21,25 @@
       <div class="flex items-center gap-2">
         <Megaphone aria-hidden="true" class="size-5 shrink-0 text-accent" />
         {#if feed.selected?.priority === 'emergency'}
-          <span class="inline-flex items-center rounded-md border border-red-200 bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">ฉุกเฉิน</span>
+          <span class="inline-flex items-center rounded-md border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">ฉุกเฉิน</span>
         {:else if feed.selected?.priority === 'important'}
-          <span class="inline-flex items-center rounded-md border border-amber-200 bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">สำคัญ</span>
+          <span class="inline-flex items-center rounded-md border border-warning/30 bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning">สำคัญ</span>
         {:else}
           <span class="inline-flex items-center rounded-md border border-app bg-elevated px-2 py-0.5 text-xs font-semibold text-secondary-app">{feed.selected ? announcementPriorityLabels[feed.selected.priority] : 'ประกาศ'}</span>
         {/if}
       </div>
-      <h2 id="announcement-title" class="break-words text-xl font-semibold leading-relaxed">{feed.selected?.title || (feed.loaded ? 'ยังไม่มีประกาศในขณะนี้' : 'กำลังโหลดประกาศ')}</h2>
       {#if !feed.loaded && !feed.selected}
-        <div class="space-y-2 animate-pulse" aria-busy="true">
-          <div class="h-4 w-3/4 rounded bg-elevated"></div>
-          <div class="h-4 w-full rounded bg-elevated"></div>
-          <div class="h-4 w-2/3 rounded bg-elevated"></div>
+        <h2 id="announcement-title" class="sr-only">กำลังโหลดประกาศ</h2>
+        <div class="space-y-3 animate-pulse" aria-busy="true" aria-label="กำลังโหลดประกาศ">
+          <div class="h-6 w-2/3 rounded bg-muted"></div>
+          <div class="space-y-2">
+            <div class="h-4 w-3/4 rounded bg-muted"></div>
+            <div class="h-4 w-full rounded bg-muted"></div>
+            <div class="h-4 w-2/3 rounded bg-muted"></div>
+          </div>
         </div>
       {:else}
+        <h2 id="announcement-title" class="break-words text-xl font-semibold leading-relaxed">{feed.selected?.title || 'ยังไม่มีประกาศในขณะนี้'}</h2>
         <p id="announcement-body" class="whitespace-pre-wrap break-words text-sm leading-relaxed text-secondary-app">{feed.selected?.body || 'ประกาศใหม่จะแสดงเมื่อเผยแพร่จากศูนย์ประกาศกลาง'}</p>
       {/if}
     </header>

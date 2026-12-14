@@ -14,6 +14,7 @@ import type { RequestHandler } from "./$types";
 import PocketBase from "pocketbase";
 import { env } from "$env/dynamic/private";
 import { AUTH_COOKIE } from "$lib/constants";
+import { jsonErrorResponse, logError } from "$lib/server/error";
 
 // ID of the `user_type` row that should be linked to new OAuth users
 // when their record has no type yet. Must already exist in PB.
@@ -49,18 +50,43 @@ interface OAuthCompletePayload {
   };
 }
 
-export const POST: RequestHandler = async ({ request, cookies, url }) => {
+export const POST: RequestHandler = async (event) => {
+  const { request, cookies, url } = event;
   const origin = request.headers.get("origin");
   const fetchSite = request.headers.get("sec-fetch-site");
   if ((origin && origin !== url.origin) || fetchSite === "cross-site") {
-    return json(
-      { ok: false, error: "Cross-origin request forbidden" },
-      { status: 403 },
-    );
+    return jsonErrorResponse({
+      event,
+      status: 403,
+      code: "FORBIDDEN_ORIGIN",
+      message: "Cross-origin request forbidden",
+      context: "auth/oidc.POST.origin",
+      log: true,
+    });
   }
-  const payload = (await request.json()) as OAuthCompletePayload;
+
+  let payload: OAuthCompletePayload;
+  try {
+    payload = (await request.json()) as OAuthCompletePayload;
+  } catch (parseErr) {
+    return jsonErrorResponse(parseErr, {
+      event,
+      status: 400,
+      code: "INVALID_JSON",
+      message: "Invalid JSON payload",
+      context: "auth/oidc.POST.parse",
+    });
+  }
+
   if (!payload?.token || !payload?.record?.id) {
-    return json({ ok: false, error: "invalid payload" }, { status: 400 });
+    return jsonErrorResponse({
+      event,
+      status: 400,
+      code: "INVALID_PAYLOAD",
+      message: "Invalid payload",
+      context: "auth/oidc.POST.validate",
+      log: true,
+    });
   }
 
   const pbVerify = new PocketBase(env.POCKETBASE_URL);
@@ -72,11 +98,24 @@ export const POST: RequestHandler = async ({ request, cookies, url }) => {
       .collection("users")
       .authRefresh({ expand: "user_type" });
     if (!verified?.record?.id || verified.record.id !== payload.record.id) {
-      return json({ ok: false, error: "invalid session token" }, { status: 401 });
+      return jsonErrorResponse({
+        event,
+        status: 401,
+        code: "INVALID_SESSION_TOKEN",
+        message: "Invalid session token",
+        context: "auth/oidc.POST.mismatch",
+        log: true,
+      });
     }
     record = verified.record;
-  } catch {
-    return json({ ok: false, error: "invalid session token" }, { status: 401 });
+  } catch (verifyErr) {
+    return jsonErrorResponse(verifyErr, {
+      event,
+      status: 401,
+      code: "INVALID_SESSION_TOKEN",
+      message: "Invalid session token",
+      context: "auth/oidc.POST.verify",
+    });
   }
 
   // Auto-assign the default user_type on first-time OAuth login.
@@ -130,17 +169,22 @@ export const POST: RequestHandler = async ({ request, cookies, url }) => {
               rawRole = String(rawUser.role);
             }
           } else {
-            const errText = await res.text().catch(() => "");
+            const errText = await res.text().catch((readErr) => {
+              logError("auth/oidc.userinfo.readText", readErr, {
+                requestId: event.locals.requestId,
+                level: "warn",
+              });
+              return "";
+            });
             console.error(
               `[auth/oidc] OIDC provider returned status ${res.status} when fetching user info. Body:`,
               errText,
             );
           }
         } catch (fetchErr) {
-          console.error(
-            "[auth/oidc] Failed to fetch userinfo from OIDC provider:",
-            fetchErr,
-          );
+          logError("auth/oidc.userinfo.fetch", fetchErr, {
+            requestId: event.locals.requestId,
+          });
         }
       } else {
         console.warn("[auth/oidc] No accessToken found in meta payload!");
@@ -171,7 +215,10 @@ export const POST: RequestHandler = async ({ request, cookies, url }) => {
         .update(record.id, { user_type: userTypeId })) as RecordModel;
       record = updated;
     } catch (e) {
-      console.error("[auth/oidc] failed to set default user_type:", e);
+      logError("auth/oidc.assignUserType", e, {
+        requestId: event.locals.requestId,
+        userId: record.id,
+      });
     }
   }
 

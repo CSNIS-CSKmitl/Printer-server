@@ -337,8 +337,12 @@ export const actions: Actions = {
               error_message:
                 err instanceof Error ? err.message : "unknown error",
             });
-        } catch {
-          /* swallow */
+        } catch (updateErr) {
+          console.error(
+            "[user/print] failed to mark job as failed:",
+            jobRecordId,
+            updateErr,
+          );
         }
       }
 
@@ -412,15 +416,16 @@ export const actions: Actions = {
         if (safeRefund > 0) {
           await refundQuota(pb, job.user, safeRefund);
         }
-      } catch {
-        /* swallow — refund is best-effort */
+      } catch (refundErr) {
+        console.error("[user/cancel] refund failed:", job.id, refundErr);
       }
       // Cancel in CUPS if queued
       if (job.cups_job_id) {
         await cancelPrintJob(job.cups_job_id, job.printer_name);
       }
       return { ok: true, message: "ยกเลิกงานพิมพ์เรียบร้อย" };
-    } catch {
+    } catch (err) {
+      console.error("[user/cancel] failed for job", jobId, err);
       return fail(500, { ok: false, message: "ไม่สามารถยกเลิกงานได้" });
     }
   },

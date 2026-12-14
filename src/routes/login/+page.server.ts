@@ -30,7 +30,12 @@ export const actions: Actions = {
 
     try {
       await locals.pb.collection("users").authWithPassword(identity, password);
-    } catch {
+    } catch (err) {
+      console.warn(
+        "[login] Password authentication failed for identity:",
+        identity,
+        err instanceof Error ? err.message : err,
+      );
       return fail(401, {
         username: identity,
         error: "Invalid username, email, or password.",

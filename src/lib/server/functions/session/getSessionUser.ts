@@ -11,7 +11,8 @@ export async function getSessionUser(
   let parsed: { token?: string };
   try {
     parsed = JSON.parse(raw);
-  } catch {
+  } catch (parseErr) {
+    console.warn("[Session] Corrupt auth cookie cleared:", parseErr);
     cookies.delete(AUTH_COOKIE, { path: "/" });
     return null;
   }
@@ -32,7 +33,11 @@ export async function getSessionUser(
       role: u.role,
       token: pb.authStore.token,
     };
-  } catch {
+  } catch (refreshErr) {
+    console.warn(
+      "[Session] authRefresh failed, clearing cookie:",
+      refreshErr instanceof Error ? refreshErr.message : refreshErr,
+    );
     cookies.delete(AUTH_COOKIE, { path: "/" });
     return null;
   }

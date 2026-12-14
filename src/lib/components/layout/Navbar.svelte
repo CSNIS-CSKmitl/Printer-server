@@ -11,8 +11,8 @@
 		Megaphone,
 	} from "@lucide/svelte";
 
-	import Discord from "$lib/components/icons/Discord.svelte";
-	import DiscordModal from "$lib/components/DiscordModal.svelte";
+	import { Discord } from "$lib/components/icons";
+	import DiscordModal from "./DiscordModal.svelte";
 
 	let { onAnnouncement }: { onAnnouncement: () => void } = $props();
 	let user = $derived(page.data.user);

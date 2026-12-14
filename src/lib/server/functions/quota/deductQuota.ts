@@ -26,7 +26,11 @@ export async function deductQuota(
           .getFirstListItem<QuotaRow>(`user="${userId}"`, {
             expand: "Total_Quota",
           });
-      } catch {
+      } catch (lookupErr) {
+        console.warn(
+          `[Quota] Quota lookup failed for ${userId}, creating default row:`,
+          lookupErr instanceof Error ? lookupErr.message : lookupErr,
+        );
         // หากไม่มีข้อมูลโควต้าในฐานข้อมูล ให้สร้างขึ้นมาใหม่
         const defaultPkg = await getDefaultPackage(pb);
         row = await adminPb.collection("Quota").create<QuotaRow>(

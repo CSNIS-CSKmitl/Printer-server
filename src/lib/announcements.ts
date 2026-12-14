@@ -24,7 +24,11 @@ export function announcementLink(value: unknown) {
       !url.password
       ? url.href
       : "";
-  } catch {
+  } catch (err) {
+    console.warn(
+      "[announcements] Invalid URL ignored:",
+      err instanceof Error ? err.message : err,
+    );
     return "";
   }
 }

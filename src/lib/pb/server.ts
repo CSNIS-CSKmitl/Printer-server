@@ -30,7 +30,8 @@ export function createPb(event: RequestEvent): PocketBase {
       if (parsed?.token) {
         pb.authStore.save(parsed.token, parsed.record);
       }
-    } catch {
+    } catch (err) {
+      console.warn("[createPb] Corrupt auth cookie cleared:", err);
       event.cookies.delete(AUTH_COOKIE, { path: "/" });
     }
   }
