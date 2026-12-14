@@ -36,6 +36,7 @@ const updates = {
   users: {
     listRule: `@request.auth.id != "" && (id = @request.auth.id || @request.auth.collectionName = "_superusers" || ${ADMIN_OR_HEAD})`,
     viewRule: `@request.auth.id != "" && (id = @request.auth.id || @request.auth.collectionName = "_superusers" || ${ADMIN_OR_HEAD})`,
+    createRule: '@request.context = "oauth2" && @request.body.user_type:isset = false',
   },
   announcement_reads: {
     listRule: `@request.auth.id != "" && (user = @request.auth.id || ${ADMIN_OR_HEAD})`,
@@ -96,4 +97,21 @@ for (const [name, rules] of Object.entries(updates)) {
   } catch (err) {
     console.error(`[fail] ${name}:`, err?.message || err);
   }
+}
+
+try {
+  const settings = await pb.settings.getAll();
+  if (settings?.rateLimits && !settings.rateLimits.enabled) {
+    await pb.settings.update({
+      rateLimits: {
+        ...settings.rateLimits,
+        enabled: true,
+      },
+    });
+    console.log("[ok] enabled PocketBase rateLimits");
+  } else {
+    console.log("[ok] PocketBase rateLimits already enabled");
+  }
+} catch (err) {
+  console.error("[fail] rateLimits:", err?.message || err);
 }
