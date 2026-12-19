@@ -8,10 +8,13 @@
 	import { AnnouncementCenter, Navbar } from "#lib/components/layout";
 	import { LegalConsent } from "#lib/components/legal";
 	import { toast } from "#lib/toast";
+	import { initGlobalUiFeedback } from "#lib/ui-feedback";
 	import type { LayoutData } from "./$types";
 	import type { Snippet } from "svelte";
 
 	let { data, children }: { data: LayoutData; children: Snippet } = $props();
+
+	$effect(() => initGlobalUiFeedback((msg) => toast.error(msg)));
 	let announcementOpen = $state(false);
 	let isLegalPage = $derived(['/privacy', '/terms'].includes(page.url.pathname.replace(/\/$/, '')));
 
