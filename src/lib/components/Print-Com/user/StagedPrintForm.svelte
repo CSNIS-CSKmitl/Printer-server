@@ -1,9 +1,9 @@
 ﻿<script lang="ts">
 	import { deserialize, applyAction } from "$app/forms";
 	import { invalidateAll } from "$app/navigation";
-	import { AlertBanner } from "$lib/components/ui";
-	import { extractErrorMessage } from "$lib/error";
-	import { toast } from "$lib/toast";
+	import { AlertBanner } from "#lib/components/ui";
+	import { extractErrorMessage } from "#lib/error";
+	import { toast } from "#lib/toast";
 	import PrintDropzone from "./PrintDropzone.svelte";
 	import PrintOptionsPanel from "./PrintOptionsPanel.svelte";
 

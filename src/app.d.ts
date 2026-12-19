@@ -1,7 +1,7 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces
 import type PocketBase from "pocketbase";
-import type { UserRole } from "$lib/types/role";
+import type { UserRole } from "#lib/types/role";
 
 declare global {
   namespace App {
@@ -35,7 +35,7 @@ declare global {
       } | null;
     }
     interface PageData {
-      user?: App.Locals["user"];
+      user?: Omit<NonNullable<App.Locals["user"]>, "token"> | null;
       discordLink?: string;
     }
     // interface PageState {}

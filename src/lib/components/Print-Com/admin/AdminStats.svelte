@@ -7,8 +7,8 @@
 		type PrintTimeRange,
 		type StatPrintJob,
 		type StatUserRecord,
-	} from "$lib/print-stats";
-	import { toast } from "$lib/toast";
+	} from "#lib/print-stats";
+	import { toast } from "#lib/toast";
 	import AdminStatsHeader from "./AdminStatsHeader.svelte";
 	import AdminStatsCards from "./AdminStatsCards.svelte";
 	import AdminStatsTrendChart from "./AdminStatsTrendChart.svelte";

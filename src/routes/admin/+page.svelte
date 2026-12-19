@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { pbBrowser } from '$lib/pb/client';
+	import { pbBrowser } from '#lib/pb/client';
 	import { invalidateAll } from '$app/navigation';
-	import { toast } from '$lib/toast';
-	import { AlertBanner } from '$lib/components/ui';
-	import { AdminStats, PrintQueueTable, UserQuotasTable } from '$lib/components/Print-Com/admin';
+	import { toast } from '#lib/toast';
+	import { AlertBanner } from '#lib/components/ui';
+	import { AdminStats, PrintQueueTable, UserQuotasTable } from '#lib/components/Print-Com/admin';
 	import {
 		filterPrintJobs,
 		type PrintDrilldownFilter,
 		type PrintTimeRange
-	} from '$lib/print-stats';
+	} from '#lib/print-stats';
 	import type { PageData, ActionData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();

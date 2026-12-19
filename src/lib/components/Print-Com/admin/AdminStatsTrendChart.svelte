@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { calculatePrintStats } from "$lib/print-stats";
+	import type { calculatePrintStats } from "#lib/print-stats";
 
 	type ComputedStats = ReturnType<typeof calculatePrintStats>;
 

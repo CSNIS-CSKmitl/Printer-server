@@ -5,25 +5,25 @@
 //
 // Note: quota fields are NOT on the `users` record — they live in
 // dedicated collections (`Quota`, `Total_Quota`). Pages that need
-// quota state pull it through `$lib/server/quota.ts` helpers.
+// quota state pull it through `#lib/server/quota.ts` helpers.
 
-import type { Handle } from "@sveltejs/kit";
-import { building } from "$app/environment";
-import { createPb } from "$lib/pb/server";
-import type { UserRole } from "$lib/types";
+import type { Handle } from "@sveltejs/kit/hooks";
+import { building } from "$app/env";
+import { createPb } from "#lib/pb/server";
+import type { UserRole } from "#lib/types";
 import {
   createHandleError,
   logError,
   resolveRequestId,
-} from "$lib/server/error";
-import { startPrintJobMonitor } from "$lib/server/functions/monitor/startPrintJobMonitor";
-import { getAdminClient } from "$lib/server/functions/pocketbase/getAdminClient";
+} from "#lib/server/error";
+import { startPrintJobMonitor } from "#lib/server/functions/monitor/startPrintJobMonitor";
+import { getAdminClient } from "#lib/server/functions/pocketbase/getAdminClient";
 import {
   getUserRoles,
   canAccessAdmin,
   hasUnlimitedPrinting,
   hasRole,
-} from "$lib/roles";
+} from "#lib/roles";
 
 // Start background print job monitor every 500ms
 if (!building) startPrintJobMonitor(500);

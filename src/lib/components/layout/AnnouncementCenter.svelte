@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Megaphone, ExternalLink, X, ChevronLeft, ChevronRight } from '@lucide/svelte';
-  import { AnnouncementFeed } from '$lib/announcement-feed.svelte';
-  import { announcementPriorityLabels, announcementLink } from '$lib/announcements';
-  import { floodAnnouncement as legacy } from '$lib/flood-announcement';
+  import { AnnouncementFeed } from '#lib/announcement-feed.svelte';
+  import { announcementPriorityLabels, announcementLink } from '#lib/announcements';
+  import { floodAnnouncement as legacy } from '#lib/flood-announcement';
   let { open = $bindable(false), userId: _userId }: { open?: boolean; userId?: string | null } = $props();
   let dialog = $state<HTMLDialogElement>();
   const fallback = legacy.enabled ? { id: 'legacy-flood', title: legacy.title, body: `${legacy.description}\n\n${legacy.instruction}\n“${legacy.message}”`, priority: 'emergency' as const, revision: legacy.version, link_label: 'ไปที่ SOS KMITL', link_url: legacy.helpUrl, source_url: legacy.sourceUrl, start_at: '', end_at: '' } : null;

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Users } from "@lucide/svelte";
-	import type { calculatePrintStats } from "$lib/print-stats";
+	import type { calculatePrintStats } from "#lib/print-stats";
 
 	type ComputedStats = ReturnType<typeof calculatePrintStats>;
 

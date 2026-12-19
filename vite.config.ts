@@ -1,13 +1,28 @@
+import { readFileSync } from "node:fs";
+import adapter from "@sveltejs/adapter-node";
 import tailwindcss from "@tailwindcss/vite";
 import { sveltekit } from "@sveltejs/kit/vite";
+import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
+
+const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 
 export default defineConfig({
   plugins: [
     tailwindcss(),
-    sveltekit(), // ห้ามส่งออปชันเข้าไปในนี้ เพื่อให้ยอมอ่าน svelte.config.js
+    sveltekit({
+      preprocess: vitePreprocess(),
+      compilerOptions: {
+        runes: ({ filename }) =>
+          filename.split(/[/\\]/).includes("node_modules") ? undefined : true,
+      },
+      adapter: adapter(),
+      version: {
+        name: pkg.version,
+      },
+    }),
   ],
   build: {
-    sourcemap: false, // ยึดมั่นปิดช่องโหว่ซอร์สโค้ดหลุดไว้ตรงนี้
+    sourcemap: false,
   },
 });

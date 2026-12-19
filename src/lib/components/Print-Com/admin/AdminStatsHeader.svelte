@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Download, RefreshCw } from "@lucide/svelte";
-	import { PRINT_TIME_RANGES, type PrintTimeRange } from "$lib/print-stats";
+	import { PRINT_TIME_RANGES, type PrintTimeRange } from "#lib/print-stats";
 
 	let {
 		range = $bindable<PrintTimeRange>("all"),

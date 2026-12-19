@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import { Upload, X } from "@lucide/svelte";
-	import { Button, StatusBadge } from "$lib/components/ui";
-	import type { PrintJobsRecord } from "$lib/server/pocketbase";
+	import { Button, StatusBadge } from "#lib/components/ui";
+	import type { PrintJobsRecord } from "#lib/server/pocketbase";
 
 	let {
 		jobs,

@@ -1,5 +1,5 @@
-import { serverEnv } from "$lib/server/env";
-import { jsonErrorResponse } from "$lib/server/error";
+import { serverEnv } from "#lib/server/env";
+import { jsonErrorResponse } from "#lib/server/error";
 import type { RequestHandler } from "@sveltejs/kit";
 
 export const trailingSlash = "ignore";

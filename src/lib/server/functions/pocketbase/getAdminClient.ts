@@ -1,6 +1,6 @@
 import PocketBase from "pocketbase";
 import { serverEnv } from "../../env";
-import { env } from "$env/dynamic/private";
+import { env } from "node:process";
 
 let pbAdminInstance: PocketBase | null = null;
 

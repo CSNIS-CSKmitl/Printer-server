@@ -13,9 +13,9 @@ import { json, redirect } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import crypto from "node:crypto";
 import PocketBase from "pocketbase";
-import { env } from "$env/dynamic/private";
-import { AUTH_COOKIE } from "$lib/constants";
-import { jsonErrorResponse, logError } from "$lib/server/error";
+import { env } from "node:process";
+import { AUTH_COOKIE } from "#lib/constants";
+import { jsonErrorResponse, logError } from "#lib/server/error";
 
 // ID of the `user_type` row that should be linked to new OAuth users
 // when their record has no type yet. Must already exist in PB.
@@ -89,17 +89,19 @@ async function fetchOidcUserInfo(
 }
 
 async function createAdminPb(): Promise<PocketBase> {
+  const email = env.PB_ADMIN_EMAIL || "";
+  const password = env.PB_ADMIN_PASSWORD || "";
+  if (!email || !password) {
+    throw new Error("PB_ADMIN_EMAIL/PB_ADMIN_PASSWORD not configured");
+  }
   const pbAdmin = new PocketBase(env.POCKETBASE_URL);
   pbAdmin.autoCancellation(false);
   try {
     await pbAdmin
       .collection("_superusers")
-      .authWithPassword(env.PB_ADMIN_EMAIL, env.PB_ADMIN_PASSWORD);
+      .authWithPassword(email, password);
   } catch {
-    await pbAdmin.admins.authWithPassword(
-      env.PB_ADMIN_EMAIL,
-      env.PB_ADMIN_PASSWORD,
-    );
+    await pbAdmin.admins.authWithPassword(email, password);
   }
   return pbAdmin;
 }

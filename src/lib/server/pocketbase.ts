@@ -24,7 +24,7 @@ export interface UsersRecord {
   created?: string;
   updated?: string;
   // Quota fields live in dedicated `Quota` / `Total_Quota` collections,
-  // NOT on the user record — see `$lib/server/quota.ts`.
+  // NOT on the user record — see `#lib/server/quota.ts`.
   expand?: {
     user_type?: { id: string; type?: string };
   };

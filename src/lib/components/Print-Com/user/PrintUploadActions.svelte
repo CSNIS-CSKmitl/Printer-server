@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Upload } from "@lucide/svelte";
-	import { Button } from "$lib/components/ui";
+	import { Button } from "#lib/components/ui";
 
 	let {
 		submitting,

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { Printer } from '@lucide/svelte';
-	import { Button, StatusBadge } from '$lib/components/ui';
-	import type { PrintJobsRecord } from '$lib/server/pocketbase';
-	import type { PrintDrilldownFilter } from '$lib/print-stats';
+	import { Button, StatusBadge } from '#lib/components/ui';
+	import type { PrintJobsRecord } from '#lib/server/pocketbase';
+	import type { PrintDrilldownFilter } from '#lib/print-stats';
 
 	let {
 		jobs,

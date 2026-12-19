@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import { Plus, RefreshCw, X } from "@lucide/svelte";
-	import { Button } from "$lib/components/ui";
+	import { Button } from "#lib/components/ui";
 
 	let {
 		totalFiltered,

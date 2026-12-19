@@ -2,7 +2,7 @@
 	/**
 	 * Status pill — token-driven. Covers the four `print_jobs` statuses
 	 * (`pending` | `processing` | `completed` | `failed`) plus the
-	 * lease `pending` / `completed` statuses from `$lib/types`. The
+	 * lease `pending` / `completed` statuses from `#lib/types`. The
 	 * labels render in Thai to match the rest of the UI.
 	 */
 	import {

@@ -1,4 +1,5 @@
-import { json, type HandleServerError, type RequestEvent } from "@sveltejs/kit";
+import { isHttpError, json, type RequestEvent } from "@sveltejs/kit";
+import type { HandleServerError } from "@sveltejs/kit/hooks";
 import { randomUUID } from "node:crypto";
 
 export const SERVICE_NAME = "printer-server";
@@ -260,9 +261,24 @@ export function jsonErrorResponse(
 export function createHandleError(
   serviceName = SERVICE_NAME,
 ): HandleServerError {
-  return ({ error, event, status, message }) => {
+  return ({ error, event, kind }) => {
     const requestId = resolveRequestId(event);
     const appErr = error instanceof AppError ? error : null;
+    const status =
+      appErr?.status ??
+      (isHttpError(error)
+        ? error.status
+        : kind === "framework" || kind === "validation"
+          ? error.status
+          : typeof (error as { status?: unknown })?.status === "number"
+            ? Number((error as { status: number }).status)
+            : 500);
+    const message =
+      kind === "framework" || kind === "validation" || kind === "app"
+        ? error.message
+        : error instanceof Error
+          ? error.message
+          : "";
     const code = appErr?.code ?? statusToDefaultCode(status);
 
     logError("hooks.handleError", error, {

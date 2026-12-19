@@ -1,6 +1,6 @@
 import { redirect } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
-import { canAccessAdmin } from "$lib/roles";
+import { canAccessAdmin } from "#lib/roles";
 
 /**
  * Root entry point — bounce visitors straight to the unified login

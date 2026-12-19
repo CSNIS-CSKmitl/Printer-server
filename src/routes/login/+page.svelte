@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { LogIn, Lock, User } from "@lucide/svelte";
-	import { pbBrowser } from "$lib/pb/client";
-	import { extractErrorInfo, extractErrorMessage } from "$lib/error";
-	import { toast } from "$lib/toast";
-	import { AlertBanner, Button } from "$lib/components/ui";
+	import { pbBrowser } from "#lib/pb/client";
+	import { extractErrorInfo, extractErrorMessage } from "#lib/error";
+	import { toast } from "#lib/toast";
+	import { AlertBanner, Button } from "#lib/components/ui";
 	import type { ActionData } from "./$types";
 
 	let { form }: { form: ActionData } = $props();

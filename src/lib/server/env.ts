@@ -5,7 +5,7 @@
  * this module is safe to import from any `+page.server.ts`,
  * `+server.ts`, or `hooks.server.ts`.
  */
-import { env } from "$env/dynamic/private";
+import { env } from "node:process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 

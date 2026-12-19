@@ -9,7 +9,7 @@
 		Printer,
 		XCircle,
 	} from "@lucide/svelte";
-	import type { calculatePrintStats, PrintDrilldownFilter } from "$lib/print-stats";
+	import type { calculatePrintStats, PrintDrilldownFilter } from "#lib/print-stats";
 
 	type ComputedStats = ReturnType<typeof calculatePrintStats>;
 

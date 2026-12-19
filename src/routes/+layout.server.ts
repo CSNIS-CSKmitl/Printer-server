@@ -1,5 +1,5 @@
 import type { LayoutServerLoad } from "./$types";
-import { serverEnv } from "$lib/server/env";
+import { serverEnv } from "#lib/server/env";
 
 export const trailingSlash = "ignore";
 

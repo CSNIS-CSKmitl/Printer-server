@@ -1,13 +1,13 @@
 <script lang="ts">
 	import "./layout.css";
-	import { version } from "$app/environment";
+	import { version } from "$app/env";
 	import { onNavigate } from "$app/navigation";
 	import { page } from "$app/state";
 	import { fly } from "svelte/transition";
 	import { AlertCircle, CheckCircle2, Info, X } from "@lucide/svelte";
-	import { AnnouncementCenter, Navbar } from "$lib/components/layout";
-	import { LegalConsent } from "$lib/components/legal";
-	import { toast } from "$lib/toast";
+	import { AnnouncementCenter, Navbar } from "#lib/components/layout";
+	import { LegalConsent } from "#lib/components/legal";
+	import { toast } from "#lib/toast";
 	import type { LayoutData } from "./$types";
 	import type { Snippet } from "svelte";
 

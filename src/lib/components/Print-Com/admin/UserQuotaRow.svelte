@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import type { UsersRecord } from "$lib/server/pocketbase";
+	import type { UsersRecord } from "#lib/server/pocketbase";
 
 	export interface UserWithQuota extends UsersRecord {
 		quota: {
@@ -22,7 +22,7 @@
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import { Plus, RefreshCw } from "@lucide/svelte";
-	import { Button, QuotaBar } from "$lib/components/ui";
+	import { Button, QuotaBar } from "#lib/components/ui";
 
 	let {
 		user: u,

@@ -1,5 +1,5 @@
 import type { RequestEvent } from "@sveltejs/kit";
-import { env } from "$env/dynamic/private";
+import { env } from "node:process";
 import { getAdminClient } from "./functions/pocketbase/getAdminClient";
 import { resolveClientIp } from "./client-ip.mjs";
 

@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { pbBrowser } from "$lib/pb/client";
+	import { pbBrowser } from "#lib/pb/client";
 	import { invalidateAll } from "$app/navigation";
 	import { navigating } from "$app/state";
 	import { Printer } from "@lucide/svelte";
-	import { toast } from "$lib/toast";
-	import { AlertBanner, QuotaBar } from "$lib/components/ui";
-	import { StagedPrintForm, UserJobsTable } from "$lib/components/Print-Com/user";
+	import { toast } from "#lib/toast";
+	import { AlertBanner, QuotaBar } from "#lib/components/ui";
+	import { StagedPrintForm, UserJobsTable } from "#lib/components/Print-Com/user";
 	import type { PageData, ActionData } from "./$types";
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();

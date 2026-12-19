@@ -1,16 +1,16 @@
 import { error, redirect, type Actions } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
-import type { PrintJobsRecord, UsersRecord } from "$lib/server/pocketbase";
-import { adjustRemaining } from "$lib/server/functions/quota/adjustRemaining";
-import { listAllQuotas } from "$lib/server/functions/quota/listAllQuotas";
-import { resetToDefault } from "$lib/server/functions/quota/resetToDefault";
-import { refundQuota } from "$lib/server/functions/quota/refundQuota";
-import { clearSession } from "$lib/server/functions/session/clearSession";
-import { cancelPrintJob } from "$lib/server/functions/print/cancelPrintJob";
-import { getAdminClient } from "$lib/server/functions/pocketbase/getAdminClient";
-import { calculatePrintStats, type PrintTimeRange } from "$lib/print-stats";
-import { writeAdminAction } from "$lib/server/audit-log";
-import { canAccessAdmin } from "$lib/roles";
+import type { PrintJobsRecord, UsersRecord } from "#lib/server/pocketbase";
+import { adjustRemaining } from "#lib/server/functions/quota/adjustRemaining";
+import { listAllQuotas } from "#lib/server/functions/quota/listAllQuotas";
+import { resetToDefault } from "#lib/server/functions/quota/resetToDefault";
+import { refundQuota } from "#lib/server/functions/quota/refundQuota";
+import { clearSession } from "#lib/server/functions/session/clearSession";
+import { cancelPrintJob } from "#lib/server/functions/print/cancelPrintJob";
+import { getAdminClient } from "#lib/server/functions/pocketbase/getAdminClient";
+import { calculatePrintStats, type PrintTimeRange } from "#lib/print-stats";
+import { writeAdminAction } from "#lib/server/audit-log";
+import { canAccessAdmin } from "#lib/roles";
 
 /**
  * ปรับลำดับคิวพิมพ์ในระบบ

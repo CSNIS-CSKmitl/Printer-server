@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from "$app/state";
 	import { AlertTriangle, ArrowLeft, Home, LogOut, RotateCw } from "@lucide/svelte";
-	import { Button } from "$lib/components/ui";
+	import { Button } from "#lib/components/ui";
 
 	function retry() {
 		window.location.reload();
