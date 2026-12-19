@@ -24,7 +24,6 @@ const DEFAULT_OIDC_USERINFO_URL =
   "https://api.science.kmitl.ac.th/iam/oidc2/userinfo";
 
 const ROLE_MAP: Record<string, string> = {
-  admin: "000000000000000",
   student: "000000000000001",
   students: "000000000000001",
   teacher: "000000000000002",
@@ -32,12 +31,8 @@ const ROLE_MAP: Record<string, string> = {
   guest: "000000000000003",
   guests: "000000000000003",
   staff: "000000000000004",
-  head: "000000000000005",
-  super_admin: "000000000000009",
-  superadmin: "000000000000009",
   reporter: "000000000000010",
   csnis_member: "000000000000011",
-  head_csnis: "000000000000012",
 };
 
 interface RecordModel {
@@ -90,7 +85,7 @@ async function fetchOidcUserInfo(
       logError("auth/oidc.userinfo.fetch", fetchErr, { requestId });
     }
   }
-  return meta?.rawUser && typeof meta.rawUser === "object" ? meta.rawUser : null;
+  return null;
 }
 
 async function createAdminPb(): Promise<PocketBase> {
@@ -163,20 +158,34 @@ export const POST: RequestHandler = async (event) => {
     record = null;
   }
 
+  const verifiedIdentity = payload.meta?.accessToken
+    ? await fetchOidcUserInfo(payload.meta, event.locals.requestId)
+    : null;
+  if (verifiedIdentity && verifiedIdentity.email_verified === false) {
+    return jsonErrorResponse({
+      event,
+      status: 401,
+      code: "OIDC_UNVERIFIED_EMAIL",
+      message: "OIDC email is not verified",
+      context: "auth/oidc.POST.unverified",
+      log: true,
+    });
+  }
+  const verifiedEmail = String(verifiedIdentity?.email || "").trim().toLowerCase();
+
   if (!record?.id && env.PB_ADMIN_EMAIL && env.PB_ADMIN_PASSWORD && payload.meta?.accessToken) {
     try {
-      const identity = await fetchOidcUserInfo(payload.meta, event.locals.requestId);
-      const email = String(identity?.email || "").trim().toLowerCase();
-      if (email) {
+      if (verifiedEmail) {
         const pbAdmin = await createAdminPb();
-        const escaped = email.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
         record = await pbAdmin
           .collection("users")
-          .getFirstListItem(`email = "${escaped}"`, { expand: "user_type" })
+          .getFirstListItem(pbAdmin.filter("email = {:email}", { email: verifiedEmail }), {
+            expand: "user_type",
+          })
           .catch(() => null);
         if (!record) {
           const rawRole = String(
-            identity?.profile?.role ?? identity?.role ?? "",
+            verifiedIdentity?.profile?.role ?? verifiedIdentity?.role ?? "",
           )
             .trim()
             .toLowerCase();
@@ -184,10 +193,10 @@ export const POST: RequestHandler = async (event) => {
           const randomPassword = crypto.randomBytes(24).toString("hex");
           record = (await pbAdmin.collection("users").create(
             {
-              email,
+              email: verifiedEmail,
               emailVisibility: true,
               verified: true,
-              name: String(identity?.name || email.split("@")[0]),
+              name: String(verifiedIdentity?.name || verifiedEmail.split("@")[0]),
               password: randomPassword,
               passwordConfirm: randomPassword,
               user_type: [userTypeId],
@@ -203,7 +212,12 @@ export const POST: RequestHandler = async (event) => {
     }
   }
 
-  if (!record?.id || (payload.record?.id && record.id !== payload.record.id)) {
+  const recordEmail = String(record?.email || "").trim().toLowerCase();
+  if (
+    !record?.id ||
+    (payload.record?.id && record.id !== payload.record.id) ||
+    (verifiedEmail && recordEmail && verifiedEmail !== recordEmail)
+  ) {
     return jsonErrorResponse({
       event,
       status: 401,
@@ -221,7 +235,7 @@ export const POST: RequestHandler = async (event) => {
   if (hasNoRole && env.PB_ADMIN_EMAIL && env.PB_ADMIN_PASSWORD) {
     try {
       const pbAdmin = await createAdminPb();
-      const rawUser = await fetchOidcUserInfo(payload.meta, event.locals.requestId);
+      const rawUser = verifiedIdentity;
       const rawRole = String(
         rawUser?.profile?.role ?? rawUser?.role ?? (record as any).iam_role ?? "",
       )
