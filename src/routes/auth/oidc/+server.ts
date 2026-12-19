@@ -11,6 +11,7 @@
 
 import { json, redirect } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
+import crypto from "node:crypto";
 import PocketBase from "pocketbase";
 import { env } from "$env/dynamic/private";
 import { AUTH_COOKIE } from "$lib/constants";
@@ -19,12 +20,24 @@ import { jsonErrorResponse, logError } from "$lib/server/error";
 // ID of the `user_type` row that should be linked to new OAuth users
 // when their record has no type yet. Must already exist in PB.
 const DEFAULT_USER_TYPE_ID = "000000000000001";
+const DEFAULT_OIDC_USERINFO_URL =
+  "https://api.science.kmitl.ac.th/iam/oidc2/userinfo";
 
 const ROLE_MAP: Record<string, string> = {
+  admin: "000000000000000",
   student: "000000000000001",
+  students: "000000000000001",
   teacher: "000000000000002",
+  teachers: "000000000000002",
   guest: "000000000000003",
+  guests: "000000000000003",
   staff: "000000000000004",
+  head: "000000000000005",
+  super_admin: "000000000000009",
+  superadmin: "000000000000009",
+  reporter: "000000000000010",
+  csnis_member: "000000000000011",
+  head_csnis: "000000000000012",
 };
 
 interface RecordModel {
@@ -33,13 +46,13 @@ interface RecordModel {
   collectionName?: string;
   email?: string;
   username?: string;
-  user_type?: string | null;
+  user_type?: string | string[] | null;
   [key: string]: unknown;
 }
 
 interface OAuthCompletePayload {
   token: string;
-  record: RecordModel;
+  record?: RecordModel;
   meta?: {
     accessToken?: string;
     rawUser?: {
@@ -48,6 +61,52 @@ interface OAuthCompletePayload {
     };
     [key: string]: unknown;
   };
+}
+
+async function fetchOidcUserInfo(
+  meta: OAuthCompletePayload["meta"],
+  requestId?: string,
+): Promise<Record<string, any> | null> {
+  if (meta?.accessToken) {
+    try {
+      const userInfoUrl =
+        env.OIDC_USERINFO_URL ||
+        env.GOOGLE_USERINFO_URL ||
+        DEFAULT_OIDC_USERINFO_URL;
+      const res = await fetch(userInfoUrl, {
+        headers: {
+          Authorization: `Bearer ${meta.accessToken}`,
+        },
+      });
+      if (res.ok) {
+        return (await res.json()) as Record<string, any>;
+      }
+      const errText = await res.text().catch(() => "");
+      console.error(
+        `[auth/oidc] OIDC provider returned status ${res.status} when fetching user info. Body:`,
+        errText,
+      );
+    } catch (fetchErr) {
+      logError("auth/oidc.userinfo.fetch", fetchErr, { requestId });
+    }
+  }
+  return meta?.rawUser && typeof meta.rawUser === "object" ? meta.rawUser : null;
+}
+
+async function createAdminPb(): Promise<PocketBase> {
+  const pbAdmin = new PocketBase(env.POCKETBASE_URL);
+  pbAdmin.autoCancellation(false);
+  try {
+    await pbAdmin
+      .collection("_superusers")
+      .authWithPassword(env.PB_ADMIN_EMAIL, env.PB_ADMIN_PASSWORD);
+  } catch {
+    await pbAdmin.admins.authWithPassword(
+      env.PB_ADMIN_EMAIL,
+      env.PB_ADMIN_PASSWORD,
+    );
+  }
+  return pbAdmin;
 }
 
 export const POST: RequestHandler = async (event) => {
@@ -78,7 +137,7 @@ export const POST: RequestHandler = async (event) => {
     });
   }
 
-  if (!payload?.token || !payload?.record?.id) {
+  if (!payload?.token || (!payload?.record?.id && !payload?.meta?.accessToken)) {
     return jsonErrorResponse({
       event,
       status: 400,
@@ -92,128 +151,90 @@ export const POST: RequestHandler = async (event) => {
   const pbVerify = new PocketBase(env.POCKETBASE_URL);
   pbVerify.autoCancellation(false);
   pbVerify.authStore.save(payload.token, null);
-  let record: RecordModel;
+  let record: RecordModel | null = null;
+  let sessionToken = payload.token;
   try {
     const verified = await pbVerify
       .collection("users")
       .authRefresh({ expand: "user_type" });
-    if (!verified?.record?.id || verified.record.id !== payload.record.id) {
-      return jsonErrorResponse({
-        event,
-        status: 401,
-        code: "INVALID_SESSION_TOKEN",
-        message: "Invalid session token",
-        context: "auth/oidc.POST.mismatch",
-        log: true,
+    record = verified?.record || null;
+    sessionToken = verified?.token || payload.token;
+  } catch {
+    record = null;
+  }
+
+  if (!record?.id && env.PB_ADMIN_EMAIL && env.PB_ADMIN_PASSWORD && payload.meta?.accessToken) {
+    try {
+      const identity = await fetchOidcUserInfo(payload.meta, event.locals.requestId);
+      const email = String(identity?.email || "").trim().toLowerCase();
+      if (email) {
+        const pbAdmin = await createAdminPb();
+        const escaped = email.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+        record = await pbAdmin
+          .collection("users")
+          .getFirstListItem(`email = "${escaped}"`, { expand: "user_type" })
+          .catch(() => null);
+        if (!record) {
+          const rawRole = String(
+            identity?.profile?.role ?? identity?.role ?? "",
+          )
+            .trim()
+            .toLowerCase();
+          const userTypeId = ROLE_MAP[rawRole] || DEFAULT_USER_TYPE_ID;
+          const randomPassword = crypto.randomBytes(24).toString("hex");
+          record = (await pbAdmin.collection("users").create(
+            {
+              email,
+              emailVisibility: true,
+              verified: true,
+              name: String(identity?.name || email.split("@")[0]),
+              password: randomPassword,
+              passwordConfirm: randomPassword,
+              user_type: [userTypeId],
+            },
+            { expand: "user_type" },
+          )) as RecordModel;
+        }
+      }
+    } catch (createErr) {
+      logError("auth/oidc.createMissingUser", createErr, {
+        requestId: event.locals.requestId,
       });
     }
-    record = verified.record;
-  } catch (verifyErr) {
-    return jsonErrorResponse(verifyErr, {
+  }
+
+  if (!record?.id || (payload.record?.id && record.id !== payload.record.id)) {
+    return jsonErrorResponse({
       event,
       status: 401,
       code: "INVALID_SESSION_TOKEN",
       message: "Invalid session token",
-      context: "auth/oidc.POST.verify",
+      context: "auth/oidc.POST.mismatch",
+      log: true,
     });
   }
 
   // Auto-assign the default user_type on first-time OAuth login.
-  // The `user_type` relation is empty on a fresh PB-created record
-  // and must be filled in via the admin client (the user themselves
-  // usually can't write to a relation field).
   const hasNoRole =
     !record.user_type ||
     (Array.isArray(record.user_type) && record.user_type.length === 0);
   if (hasNoRole && env.PB_ADMIN_EMAIL && env.PB_ADMIN_PASSWORD) {
     try {
-      const pbAdmin = new PocketBase(env.POCKETBASE_URL);
-      pbAdmin.autoCancellation(false);
-      await pbAdmin.admins.authWithPassword(
-        env.PB_ADMIN_EMAIL,
-        env.PB_ADMIN_PASSWORD,
-      );
+      const pbAdmin = await createAdminPb();
+      const rawUser = await fetchOidcUserInfo(payload.meta, event.locals.requestId);
+      const rawRole = String(
+        rawUser?.profile?.role ?? rawUser?.role ?? (record as any).iam_role ?? "",
+      )
+        .trim()
+        .toLowerCase();
+      const userTypeId = ROLE_MAP[rawRole] || DEFAULT_USER_TYPE_ID;
+      const patch: Record<string, any> = { user_type: [userTypeId] };
+      if (!record.name && rawUser?.name) patch.name = String(rawUser.name);
+      if ((record as any).verified === false) patch.verified = true;
 
-      let userTypeId = DEFAULT_USER_TYPE_ID;
-      console.log(
-        "[auth/oidc] Initializing OIDC role mapping. Incoming meta:",
-        JSON.stringify(payload.meta),
-      );
-
-      let rawRole: string | null = null;
-
-      // 🔒 Secure verification: fetch user info directly from IAM server using the access token
-      if (payload.meta?.accessToken) {
-        try {
-          const userInfoUrl =
-            env.GOOGLE_USERINFO_URL ||
-            "https://openidconnect.googleapis.com/v1/userinfo";
-          console.log(
-            "[auth/oidc] Fetching userinfo from OIDC provider URL:",
-            userInfoUrl,
-          );
-          const res = await fetch(userInfoUrl, {
-            headers: {
-              Authorization: `Bearer ${payload.meta.accessToken}`,
-            },
-          });
-          if (res.ok) {
-            const rawUser = (await res.json()) as Record<string, any>;
-            console.log(
-              "[auth/oidc] Successfully fetched userinfo from OIDC provider. Data:",
-              JSON.stringify(rawUser),
-            );
-            if (rawUser.profile?.role) {
-              rawRole = String(rawUser.profile.role);
-            } else if (rawUser.role) {
-              rawRole = String(rawUser.role);
-            }
-          } else {
-            const errText = await res.text().catch((readErr) => {
-              logError("auth/oidc.userinfo.readText", readErr, {
-                requestId: event.locals.requestId,
-                level: "warn",
-              });
-              return "";
-            });
-            console.error(
-              `[auth/oidc] OIDC provider returned status ${res.status} when fetching user info. Body:`,
-              errText,
-            );
-          }
-        } catch (fetchErr) {
-          logError("auth/oidc.userinfo.fetch", fetchErr, {
-            requestId: event.locals.requestId,
-          });
-        }
-      } else {
-        console.warn("[auth/oidc] No accessToken found in meta payload!");
-      }
-
-      if (rawRole) {
-        const lowerRole = rawRole.toLowerCase();
-        if (ROLE_MAP[lowerRole]) {
-          userTypeId = ROLE_MAP[lowerRole];
-        } else {
-          console.warn(
-            `[auth/oidc] Role "${lowerRole}" not found in ROLE_MAP. Keys are:`,
-            Object.keys(ROLE_MAP),
-          );
-        }
-      } else {
-        console.warn(
-          "[auth/oidc] Could not determine user role from either backend fetch or client metadata!",
-        );
-      }
-
-      console.log(
-        `[auth/oidc] Assigning user_type: "${userTypeId}" to user ID: "${record.id}"`,
-      );
-
-      const updated = (await pbAdmin
+      record = (await pbAdmin
         .collection("users")
-        .update(record.id, { user_type: userTypeId })) as RecordModel;
-      record = updated;
+        .update(record.id, patch, { expand: "user_type" })) as RecordModel;
     } catch (e) {
       logError("auth/oidc.assignUserType", e, {
         requestId: event.locals.requestId,
@@ -222,7 +243,7 @@ export const POST: RequestHandler = async (event) => {
     }
   }
 
-  cookies.set(AUTH_COOKIE, JSON.stringify({ token: payload.token, record }), {
+  cookies.set(AUTH_COOKIE, JSON.stringify({ token: sessionToken, record }), {
     path: "/",
     httpOnly: true,
     sameSite: "lax",
