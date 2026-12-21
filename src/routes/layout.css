@@ -307,3 +307,44 @@ select {
     transform: none !important;
   }
 }
+
+/* Motion & Visual Polish + Micro-interactions */
+html {
+  scroll-behavior: smooth;
+  font-size: 16.5px;
+}
+
+button,
+[role="button"],
+a {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    opacity 150ms ease;
+}
+
+button:active:not(:disabled),
+[role="button"]:active {
+  transform: scale(0.98);
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #f97316) 22%, transparent);
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.card,
+[data-slot="card"] {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease,
+    border-color 200ms ease;
+}
+
+.card:hover,
+[data-slot="card"]:hover {
+  transform: translateY(-2px);
+}

@@ -10,6 +10,10 @@
 // work on the very next request.
 
 import { json, redirect } from "@sveltejs/kit";
+import {
+  isAdminOrSuperadmin,
+  syncMissingStaffNames,
+} from "#lib/server/iam-staff-sync";
 import type { RequestHandler } from "./$types";
 import crypto from "node:crypto";
 import PocketBase from "pocketbase";
@@ -266,6 +270,10 @@ export const POST: RequestHandler = async (event) => {
     secure: !import.meta.env.DEV,
     maxAge: 60 * 60 * 24 * 7,
   });
+  if (isAdminOrSuperadmin(record, identity)) {
+    void syncMissingStaffNames(createAdminPb);
+  }
+
   return json({ ok: true });
 };
 
