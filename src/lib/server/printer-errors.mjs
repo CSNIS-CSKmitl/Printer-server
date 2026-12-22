@@ -1,7 +1,6 @@
-import { exec } from "node:child_process";
-import { promisify } from "node:util";
+import { readFile } from "node:fs/promises";
 
-const execAsync = promisify(exec);
+const ERROR_LOG_PATH = "/var/log/cups/error_log";
 
 /**
  * Parses printer output or status blocks to detect known faults,
@@ -13,7 +12,6 @@ const execAsync = promisify(exec);
 export function parsePrinterError(text) {
   if (!text) return { isError: false, isIppDataError: false };
 
-  // 1. Direct match for 017-734 or IPP Data Error
   if (/017-?734/i.test(text) || /IPP\s+Data\s+Error/i.test(text)) {
     return {
       isError: true,
@@ -22,7 +20,6 @@ export function parsePrinterError(text) {
     };
   }
 
-  // 2. Generic Xerox / Fuji Xerox fault codes (e.g. 016-xxx, 017-xxx, 024-xxx)
   const faultMatch = text.match(
     /(?:Completed with [Ee]rror|fault code)[:\s(]*([0-9]{3}-[0-9]{3})\)?(?::\s*([^\n\r]+))?/i,
   );
@@ -36,7 +33,6 @@ export function parsePrinterError(text) {
     };
   }
 
-  // 3. Canceled due to an error (shown on printer screen details)
   if (/cancell?ed\s+due\s+to\s+an\s+error/i.test(text)) {
     return {
       isError: true,
@@ -45,7 +41,6 @@ export function parsePrinterError(text) {
     };
   }
 
-  // 4. CUPS alerts indicating job completed with errors
   if (/job-completed-with-errors/i.test(text)) {
     return {
       isError: true,
@@ -64,22 +59,28 @@ export function parsePrinterError(text) {
  * @returns {Promise<string | null>}
  */
 export async function checkCupsErrorLog(cupsJobId) {
-  try {
-    const cmd = `grep -i -E '\\[Job\\s+${cupsJobId}\\]' /var/log/cups/error_log | tail -n 25`;
-    const { stdout } = await execAsync(cmd, { shell: "/bin/bash" });
-    if (!stdout) return null;
+  const numericId = Number(cupsJobId);
+  if (!Number.isInteger(numericId) || numericId <= 0) return null;
 
-    const parsed = parsePrinterError(stdout);
+  try {
+    const content = await readFile(ERROR_LOG_PATH, "utf-8");
+    const jobPattern = new RegExp(`\\[Job\\s+${numericId}\\]`, "i");
+    const matchingLines = content
+      .split("\n")
+      .filter((line) => jobPattern.test(line))
+      .slice(-25);
+    if (matchingLines.length === 0) return null;
+
+    const parsed = parsePrinterError(matchingLines.join("\n"));
     if (parsed.isError && parsed.message) {
       return parsed.message;
     }
   } catch (err) {
-    // error_log might not exist or be accessible in non-root environments; grep exits with 1 when no lines match
-    const exitCode =
+    const code =
       typeof err === "object" && err !== null && "code" in err
         ? err.code
         : undefined;
-    if (exitCode !== 1) {
+    if (code !== "ENOENT") {
       console.warn(
         "[printer-errors] Unable to read CUPS error_log:",
         err instanceof Error ? err.message : err,

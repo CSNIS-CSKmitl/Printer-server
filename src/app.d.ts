@@ -22,6 +22,7 @@ declare global {
         roles?: string[];
         isAdmin?: boolean;
         isUnlimited?: boolean;
+        hasInvalidRole?: boolean;
         user_type_id: string | null;
         /** PB auth token — kept on the locals payload so server actions
          * can rehydrate a fresh client without re-validating the cookie. */

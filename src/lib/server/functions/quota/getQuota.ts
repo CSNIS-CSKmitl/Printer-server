@@ -16,9 +16,12 @@ export async function getQuota(
   try {
     const row = await readPb
       .collection("Quota")
-      .getFirstListItem<QuotaRow>(`user="${userId}"`, {
-        expand: "Total_Quota", // ขยาย Relation
-      });
+      .getFirstListItem<QuotaRow>(
+        readPb.filter("user = {:userId}", { userId }),
+        {
+          expand: "Total_Quota", // ขยาย Relation
+        },
+      );
     return calculateSnapshot(row);
   } catch (lookupErr) {
     console.warn(

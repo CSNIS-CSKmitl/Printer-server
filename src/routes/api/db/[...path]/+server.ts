@@ -1,42 +1,53 @@
-import { serverEnv } from "#lib/server/env";
-import { jsonErrorResponse } from "#lib/server/error";
 import type { RequestHandler } from "@sveltejs/kit";
+import { env } from "node:process";
+import { jsonErrorResponse } from "#lib/server/error";
 
 export const trailingSlash = "ignore";
 
-export const fallback: RequestHandler = async (event) => {
-  const { request, fetch } = event;
-  const pbUrl = serverEnv.pocketbaseUrl || "http://192.168.15.14:8080";
-  const url = new URL(request.url);
+function normalizeSubPath(rawPathname: string): string | null {
+  let decoded = rawPathname.replace(/^\/api\/db/, "") || "/";
+  for (let i = 0; i < 3; i++) {
+    try {
+      const next = decodeURIComponent(decoded);
+      if (next === decoded) break;
+      decoded = next;
+    } catch {
+      return null;
+    }
+  }
+  try {
+    return new URL(decoded, "http://pb.local").pathname.replace(/\/{2,}/g, "/");
+  } catch {
+    return null;
+  }
+}
 
-  // Match the subpath after /api/db
-  let subPath = (url.pathname.replace(/^\/api\/db/, "") || "/").replace(/\/{2,}/g, "/");
+const ALLOWED_PROXY_PATHS = [
+  /^\/api\/collections\/users\/(auth-methods|auth-with-oauth2|auth-with-password|auth-refresh)$/,
+  /^\/api\/oauth2-redirect$/,
+  /^\/api\/realtime$/,
+];
+
+export const fallback: RequestHandler = async ({ request, fetch, locals }) => {
+  const pocketbaseUrl = env.POCKETBASE_URL || "http://192.168.15.14:8080";
+  const url = new URL(request.url);
+  const subPath = normalizeSubPath(url.pathname);
+
   if (
-    subPath === "/api/collections" ||
-    subPath.startsWith("/api/collections/_superusers") ||
-    subPath.startsWith("/api/_superusers") ||
-    subPath.startsWith("/api/admins") ||
-    subPath.startsWith("/api/settings") ||
-    subPath.startsWith("/api/backups") ||
-    subPath.startsWith("/api/crons") ||
-    subPath.startsWith("/api/filesystem") ||
-    subPath.startsWith("/api/logs")
+    !subPath ||
+    !ALLOWED_PROXY_PATHS.some((re) => re.test(subPath.toLowerCase()))
   ) {
     return new Response(null, { status: 404 });
   }
-  // PocketBase admin/oauth redirect strictly requires trailing slash for /_/
-  if (subPath === "/_") {
-    subPath = "/_/";
-  }
 
-  const targetUrl = `${pbUrl.replace(/\/+$/, "")}${subPath}${url.search}`;
+  const targetUrl = `${pocketbaseUrl.replace(/\/+$/, "")}${subPath}${url.search}`;
 
-  // Clone the headers from the incoming request, omitting connection/encoding/host
   const headers = new Headers();
   for (const [key, value] of request.headers.entries()) {
     if (
       ![
         "host",
+        "cookie",
         "accept-encoding",
         "content-length",
         "connection",
@@ -48,27 +59,15 @@ export const fallback: RequestHandler = async (event) => {
   }
 
   try {
-    const body = request.body ? request.body : undefined;
-
-    let upstream = await fetch(targetUrl, {
+    const body = request.body || undefined;
+    const upstream = await fetch(targetUrl, {
       method: request.method,
       headers,
       body,
       redirect: "manual",
-      // @ts-ignore
+      // @ts-ignore Node fetch requires this when forwarding a request stream.
       duplex: body ? "half" : undefined,
     });
-
-    // If PocketBase tries to redirect /_ to /_/, follow it internally to prevent redirect loops
-    if ([301, 302, 307, 308].includes(upstream.status)) {
-      const loc = upstream.headers.get("location");
-      if (loc === "/_/" || loc === "/_" || loc?.endsWith("/_/")) {
-        upstream = await fetch(`${pbUrl.replace(/\/+$/, "")}/_/${url.search}`, {
-          method: "GET",
-          headers,
-        });
-      }
-    }
 
     const responseHeaders = new Headers(upstream.headers);
     for (const key of [
@@ -80,10 +79,9 @@ export const fallback: RequestHandler = async (event) => {
       responseHeaders.delete(key);
     }
 
-    // Rewrite Location header if PocketBase issues a redirect anywhere else
     const location = responseHeaders.get("location");
     if (location) {
-      const cleanPb = pbUrl.replace(/\/+$/, "");
+      const cleanPb = pocketbaseUrl.replace(/\/+$/, "");
       if (location.startsWith(cleanPb)) {
         responseHeaders.set("location", location.replace(cleanPb, "/api/db"));
       } else if (location.startsWith("/") && !location.startsWith("/api/db")) {
@@ -92,21 +90,19 @@ export const fallback: RequestHandler = async (event) => {
     }
 
     const isHtml =
-      responseHeaders.get("content-type")?.includes("text/html") ?? false;
-    const responseBody = isHtml ? await upstream.arrayBuffer() : upstream.body;
-
-    // Return the response back to the client
-    return new Response(responseBody, {
+      responseHeaders.get("content-type")?.includes("text/html") || false;
+    return new Response(isHtml ? await upstream.arrayBuffer() : upstream.body, {
       status: upstream.status,
       headers: responseHeaders,
     });
   } catch (err) {
-    return jsonErrorResponse(err, {
-      event,
+    return jsonErrorResponse({
       status: 502,
-      code: "UPSTREAM_UNAVAILABLE",
+      code: "POCKETBASE_PROXY_ERROR",
       message: "ไม่สามารถเชื่อมต่อฐานข้อมูลได้ในขณะนี้",
-      context: "api/db.proxy",
+      requestId: locals.requestId,
+      context: "api/db.fallback",
+      cause: err,
     });
   }
 };

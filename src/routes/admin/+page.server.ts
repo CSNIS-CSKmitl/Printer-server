@@ -5,6 +5,7 @@ import { adjustRemaining } from "#lib/server/functions/quota/adjustRemaining";
 import { listAllQuotas } from "#lib/server/functions/quota/listAllQuotas";
 import { resetToDefault } from "#lib/server/functions/quota/resetToDefault";
 import { refundQuota } from "#lib/server/functions/quota/refundQuota";
+import { consumeRefundAllowance } from "#lib/server/functions/quota/quotaLedger";
 import { clearSession } from "#lib/server/functions/session/clearSession";
 import { cancelPrintJob } from "#lib/server/functions/print/cancelPrintJob";
 import { getAdminClient } from "#lib/server/functions/pocketbase/getAdminClient";
@@ -34,6 +35,7 @@ function decorateQueuePositions(
 export const load: PageServerLoad = async ({ locals, url }) => {
   // 🛡️ ป้องกันความปลอดภัย: เช็คว่าล็อกอินและเป็นแอดมินของระบบจริงไหม (super_admin หรือ head)
   if (!locals.user) throw redirect(303, "/login");
+  if (locals.user.hasInvalidRole) throw redirect(303, "/");
   if (!locals.user || !canAccessAdmin(locals.user))
     throw redirect(303, "/user");
 
@@ -237,6 +239,10 @@ export const actions: Actions = {
         .collection("print_jobs")
         .getOne<PrintJobsRecord>(jobId);
 
+      if (job.status !== "pending" && job.status !== "processing") {
+        return { ok: false, message: "งานพิมพ์นี้ไม่ได้อยู่ในสถานะที่ระงับได้" };
+      }
+
       await locals.pb.collection("print_jobs").update(jobId, {
         updated_by: locals.user.id,
         status: "failed",
@@ -250,10 +256,13 @@ export const actions: Actions = {
         metadata: { pages: job.pages, owner: job.user },
       });
 
-      try {
-        await refundQuota(locals.pb, job.user, job.pages);
-      } catch (refundErr) {
-        console.error("[admin/suspend] refund failed:", refundErr);
+      const refundable = consumeRefundAllowance(jobId, job.pages);
+      if (refundable > 0) {
+        try {
+          await refundQuota(locals.pb, job.user, refundable);
+        } catch (refundErr) {
+          console.error("[admin/suspend] refund failed:", refundErr);
+        }
       }
 
       if (job.cups_job_id) {

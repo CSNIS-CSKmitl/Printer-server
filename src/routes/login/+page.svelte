@@ -22,8 +22,8 @@
 	async function signInWithOidc() {
 		oauthLoading = true;
 		oauthError = null;
+		const pb = pbBrowser();
 		try {
-			const pb = pbBrowser();
 			// Triggers the full client-side OAuth dance: opens the
 			// provider, completes the round-trip, and returns the
 			// freshly-authenticated record. PB auto-creates the user
@@ -54,10 +54,6 @@
 				);
 			}
 			toast.success("เข้าสู่ระบบสำเร็จ กำลังเปลี่ยนหน้า...");
-			// Hard reload so every layout/page load re-runs on the
-			// server with the freshly-set `pb_auth` cookie (and the
-			// just-assigned `user_type`) — `goto()` keeps the client
-			// router state and can miss the new auth.
 			window.location.assign("/");
 		} catch (e: unknown) {
 			oauthError = extractErrorMessage(
@@ -66,6 +62,7 @@
 			);
 			toast.error(oauthError);
 		} finally {
+			pb.authStore.clear();
 			oauthLoading = false;
 		}
 	}

@@ -1,7 +1,8 @@
-import { exec } from "node:child_process";
+import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 export async function getPageCountOfFile(
   filePath: string,
@@ -9,11 +10,16 @@ export async function getPageCountOfFile(
 ): Promise<number> {
   const cleanExt = ext.toLowerCase();
   if (cleanExt === ".pdf") {
-    // 1. ลองใช้ pdfinfo ก่อน
+    const headerBuf = await readFile(filePath);
+    const header = headerBuf.subarray(0, 8).toString("latin1");
+    if (!header.startsWith("%PDF-")) {
+      throw new Error("ไฟล์ PDF ไม่ถูกต้อง (ไม่พบลายเซ็น %PDF-)");
+    }
+
     try {
-      const { stdout } = await execAsync(
-        `pdfinfo '${filePath.replace(/'/g, `'\\''`)}'`,
-      );
+      const { stdout } = await execFileAsync("pdfinfo", [filePath], {
+        timeout: 15_000,
+      });
       const match = stdout.match(/Pages:\s+(\d+)/i);
       if (match) {
         const pages = parseInt(match[1], 10);
@@ -23,35 +29,32 @@ export async function getPageCountOfFile(
       console.warn("[PageCount] pdfinfo failed, trying fallback regex:", err);
     }
 
-    // 2. ลองใช้ Regex ตรวจสอบหา /Count ในกรณี pdfinfo ไม่มี/ล้มเหลว
-    try {
-      const { readFile } = await import("node:fs/promises");
-      const content = await readFile(filePath, "binary");
-      const matches = [...content.matchAll(/\/Count\s+(\d+)/g)];
-      if (matches.length > 0) {
-        const counts = matches
-          .map((m) => parseInt(m[1], 10))
-          .filter((c) => c > 0);
-        if (counts.length > 0) {
-          return Math.max(...counts);
-        }
+    const content = headerBuf.toString("latin1");
+    const matches = [...content.matchAll(/\/Count\s+(\d+)/g)];
+    if (matches.length > 0) {
+      const counts = matches
+        .map((m) => parseInt(m[1], 10))
+        .filter((c) => c > 0);
+      if (counts.length > 0) {
+        return Math.max(...counts);
       }
-    } catch (err) {
-      console.error("[PageCount] Fallback regex failed:", err);
     }
-  } else if (cleanExt === ".ps") {
-    try {
-      const { readFile } = await import("node:fs/promises");
-      const content = await readFile(filePath, "utf-8");
-      const match = content.match(/^%%Pages:\s+(\d+)/m);
-      if (match) {
-        return parseInt(match[1], 10);
-      }
-    } catch (err) {
-      console.warn("[PageCount] Failed to parse PS %%Pages, defaulting to 1:", err);
-    }
+    throw new Error("ไม่สามารถนับจำนวนหน้าของไฟล์ PDF ได้ กรุณาตรวจสอบไฟล์อีกครั้ง");
   }
 
-  // รูปภาพและไฟล์ข้อความทั่วไปมี 1 หน้า
-  return 1;
+  if (cleanExt === ".txt") {
+    const text = await readFile(filePath, "utf-8");
+    const lines = text.split(/\r?\n/);
+    let visualLines = 0;
+    for (const line of lines) {
+      visualLines += Math.max(1, Math.ceil(line.length / 80));
+    }
+    return Math.max(1, Math.ceil(visualLines / 55));
+  }
+
+  if (cleanExt === ".png" || cleanExt === ".jpg" || cleanExt === ".jpeg") {
+    return 1;
+  }
+
+  throw new Error("ไม่รองรับประเภทไฟล์นี้สำหรับการพิมพ์");
 }

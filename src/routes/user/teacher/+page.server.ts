@@ -46,18 +46,18 @@ function isClientResponseError(err: unknown): err is PBClientErrorShape {
 
 const ALLOWED_MIME = new Set([
   "application/pdf",
-  "application/postscript",
   "image/jpeg",
   "image/png",
   "text/plain",
 ]);
-const ALLOWED_EXT = new Set([".pdf", ".ps", ".jpg", ".jpeg", ".png", ".txt"]);
+const ALLOWED_EXT = new Set([".pdf", ".jpg", ".jpeg", ".png", ".txt"]);
 
 // Rough average wait per queued job, in minutes.
 const AVG_MINUTES_PER_QUEUE_SLOT = 2;
 
 export const load: PageServerLoad = async ({ locals }) => {
   if (!locals.user) throw redirect(303, "/login");
+  if (locals.user.hasInvalidRole) throw redirect(303, "/");
   if (!locals.user.isUnlimited && !locals.user.isAdmin) {
     throw error(403, "นักศึกษาไม่ได้รับอนุญาตให้ใช้งานระบบนี้");
   }
@@ -65,7 +65,10 @@ export const load: PageServerLoad = async ({ locals }) => {
   const pb = createPocketBaseClient();
   pb.authStore.save(locals.user.token);
 
-  const filter = `user="${locals.user.id}" && printer_name="${serverEnv.teacherPrinterName}"`;
+  const filter = pb.filter("user = {:userId} && printer_name = {:printer}", {
+    userId: locals.user.id,
+    printer: serverEnv.teacherPrinterName,
+  });
 
   const [quota, jobsResult] = await Promise.all([
     getQuota(pb, locals.user.id),
@@ -79,7 +82,10 @@ export const load: PageServerLoad = async ({ locals }) => {
   const queueResult = await pb
     .collection("print_jobs")
     .getList<PrintJobsRecord>(1, 200, {
-      filter: `printer_name="${serverEnv.teacherPrinterName}" && (status="processing" || status="pending")`,
+      filter: pb.filter(
+        'printer_name = {:printer} && (status = "processing" || status = "pending")',
+        { printer: serverEnv.teacherPrinterName },
+      ),
       sort: "created",
       fields: "id,created,status,user",
     });
@@ -299,18 +305,16 @@ export const actions: Actions = {
         }
       }
 
-      const fieldHint =
-        pbFieldErrors && Object.keys(pbFieldErrors).length > 0
-          ? ` (ฟิลด์ที่มีปัญหา: ${Object.keys(pbFieldErrors).join(", ")})`
-          : "";
       const refundNote =
         refundOk || chargedPages === 0
           ? ""
           : " (คืนโควต้าไม่สำเร็จ — โควต้าอาจถูกหักค้างไว้ กรุณาแจ้ง admin)";
-      const message =
-        err instanceof Error
-          ? `ส่งงานพิมพ์ไม่สำเร็จ: ${err.message}${fieldHint}${refundNote}`
-          : `ไม่สามารถส่งงานพิมพ์ได้ กรุณาลองใหม่${refundNote}`;
+      const isFileError =
+        err instanceof Error &&
+        /PDF|ไฟล์|รองรับ|ไม่ถูกต้อง/.test(err.message);
+      const message = isFileError
+        ? `${err.message}${refundNote}`
+        : `ไม่สามารถส่งงานพิมพ์ได้ กรุณาลองใหม่${refundNote}`;
 
       return { ok: false, message };
     } finally {

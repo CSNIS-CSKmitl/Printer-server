@@ -14,9 +14,12 @@ export async function adjustRemaining(
   try {
     const row = await pb
       .collection("Quota")
-      .getFirstListItem<QuotaRow>(`user="${userId}"`, {
-        expand: "Total_Quota",
-      });
+      .getFirstListItem<QuotaRow>(
+        pb.filter("user = {:userId}", { userId }),
+        {
+          expand: "Total_Quota",
+        },
+      );
 
     // อัปเดตตัวเลขเข้าฟิลด์ Add_Quota
     const updatedRow = await pb.collection("Quota").update<QuotaRow>(

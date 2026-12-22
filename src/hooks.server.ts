@@ -21,9 +21,23 @@ import { getAdminClient } from "#lib/server/functions/pocketbase/getAdminClient"
 import {
   getUserRoles,
   canAccessAdmin,
+  hasInvalidRoleConfiguration,
   hasUnlimitedPrinting,
   hasRole,
 } from "#lib/roles";
+
+function isAllowedForInvalidRole(pathname: string, method: string): boolean {
+  if (pathname === "/logout" || pathname === "/auth/oidc") return true;
+  if (method === "GET" && pathname === "/api/announcements") return true;
+  if (
+    /^\/api\/db\/api\/collections\/users\/(auth-refresh|auth-with-password|auth-with-oauth2|auth-methods)(?:$|\?)/.test(
+      pathname,
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
 
 // Start background print job monitor every 500ms
 if (!building) startPrintJobMonitor(500);
@@ -61,11 +75,14 @@ export const handle: Handle = async ({ event, resolve }) => {
         expand: "user_type,Quota_via_user.Total_Quota",
       })) as unknown as any;
 
+      const userRoles = getUserRoles(full);
+      const hasInvalidRole = hasInvalidRoleConfiguration(full);
+
       // ดึงข้อมูลผ่านตัวแปรที่เป็นพิมพ์ใหญ่ Quota_via_user ให้ตรงกับ Schema
       let quotaRecord = full.expand?.Quota_via_user?.[0] ?? null;
 
-      // 🌟 2. ถ้าเข้าสู่ระบบครั้งแรกแล้วยังไม่มีประวัติในคอลเลกชัน Quota ให้สร้างอัตโนมัติ
-      if (!quotaRecord) {
+      // 🌟 2. ถ้าเข้าสู่ระบบครั้งแรกแล้วยังไม่มีประวัติในคอลเลกชัน Quota ให้สร้างอัตโนมัติ (เฉพาะบัญชีที่ role ถูกต้อง)
+      if (!quotaRecord && !hasInvalidRole) {
         try {
           // ก. ค้นหาแถวโควต้าตั้งต้นจากคอลเลกชัน "Total_Quota" (ตารางแม่)
           // ในที่นี้เลือกแถวแรกที่มีอยู่ในระบบขึ้นมาเป็นค่า Default (เช่น Tier 100 หน้า หรือ 500 หน้า)
@@ -108,9 +125,8 @@ export const handle: Handle = async ({ event, resolve }) => {
         }
       }
 
-      const userRoles = getUserRoles(full);
-      const isUnlimited = hasUnlimitedPrinting(full);
-      const isAdmin = canAccessAdmin(full);
+      const isUnlimited = !hasInvalidRole && hasUnlimitedPrinting(full);
+      const isAdmin = !hasInvalidRole && canAccessAdmin(full);
       const userTypeId = Array.isArray(full.user_type)
         ? (full.user_type[0] ?? null)
         : (full.user_type ?? null);
@@ -121,10 +137,11 @@ export const handle: Handle = async ({ event, resolve }) => {
         email: resolveEmail(full),
         name: full.name ?? full.username,
         username: full.username,
-        role: resolveRole(full),
+        role: hasInvalidRole ? "user" : resolveRole(full),
         roles: userRoles,
         isAdmin,
         isUnlimited,
+        hasInvalidRole,
         user_type_id: userTypeId,
         token: pb.authStore.token,
 
@@ -149,11 +166,36 @@ export const handle: Handle = async ({ event, resolve }) => {
     event.locals.user = null;
   }
 
+  if (
+    event.locals.user?.hasInvalidRole &&
+    (event.url.pathname.startsWith("/api/") || event.request.method !== "GET") &&
+    !isAllowedForInvalidRole(event.url.pathname, event.request.method)
+  ) {
+    return new Response(
+      JSON.stringify({
+        error: {
+          code: "INVALID_ROLE_CONFIGURATION",
+          message:
+            "Role ของบัญชีไม่ถูกต้อง กรุณาติดต่อผู้ดูแลระบบเพื่อเพิ่มบทบาทหลักให้บัญชี",
+          requestId,
+        },
+      }),
+      {
+        status: 403,
+        headers: {
+          "content-type": "application/json",
+          "x-request-id": requestId,
+        },
+      },
+    );
+  }
+
   const response = await resolve(event);
   response.headers.set("x-request-id", requestId);
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
   return response;
 };

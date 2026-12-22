@@ -35,8 +35,6 @@ const ROLE_MAP: Record<string, string> = {
   guest: "000000000000003",
   guests: "000000000000003",
   staff: "000000000000004",
-  reporter: "000000000000010",
-  csnis_member: "000000000000011",
 };
 
 interface RecordModel {
@@ -270,7 +268,7 @@ export const POST: RequestHandler = async (event) => {
     secure: !import.meta.env.DEV,
     maxAge: 60 * 60 * 24 * 7,
   });
-  if (isAdminOrSuperadmin(record, identity)) {
+  if (isAdminOrSuperadmin(record, verifiedIdentity)) {
     void syncMissingStaffNames(createAdminPb);
   }
 

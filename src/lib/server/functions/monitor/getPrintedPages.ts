@@ -1,20 +1,25 @@
-import { exec } from "node:child_process";
-import { promisify } from "node:util";
+import { readFile } from "node:fs/promises";
 
-const execAsync = promisify(exec);
+const PAGE_LOG_PATH = "/var/log/cups/page_log";
 
 export async function getPrintedPages(
   cupsJobId: number,
 ): Promise<{ printed: number; isLogEnabled: boolean }> {
+  const numericId = Number(cupsJobId);
+  if (!Number.isInteger(numericId) || numericId <= 0) {
+    return { printed: 0, isLogEnabled: false };
+  }
+
   try {
-    // ค้นหาบรรทัดของ Job ID นี้ในไฟล์ page_log
-    const cmd = `grep -E '^[^ ]+\\s+[^ ]+\\s+${cupsJobId}\\b' /var/log/cups/page_log`;
-    const { stdout } = await execAsync(cmd, { shell: "/bin/bash" });
+    const content = await readFile(PAGE_LOG_PATH, "utf-8");
+    const isLogEnabled = content.trim().length > 0;
+    const jobPattern = new RegExp(`^\\S+\\s+\\S+\\s+${numericId}(?:\\s|$)`);
 
     let totalFromLog: number | null = null;
     let pageSum = 0;
-    const lines = stdout.split("\n").filter(Boolean);
-    for (const line of lines) {
+
+    for (const line of content.split("\n")) {
+      if (!line || !jobPattern.test(line)) continue;
       const bracketIndex = line.indexOf("]");
       if (bracketIndex !== -1) {
         const afterDate = line.substring(bracketIndex + 1).trim();
@@ -34,26 +39,12 @@ export async function getPrintedPages(
     }
 
     const printed = totalFromLog !== null ? totalFromLog : pageSum;
-    return { printed, isLogEnabled: true };
-  } catch (err: any) {
-    // grep จะคืนค่า exit code 1 หากไม่พบประวัติในไฟล์ (แปลว่าไฟล์เปิดได้ แต่ยังไม่มีหน้าใดพิมพ์สำเร็จเลย)
-    if (err && err.code === 1) {
-      try {
-        // เช็คความเคลื่อนไหวล่าสุดของไฟล์เพื่อตรวจสอบว่าระบบเปิดบันทึก page_log อยู่จริงไหม
-        const { stdout: tailOut } = await execAsync(
-          "tail -n 10 /var/log/cups/page_log",
-          { shell: "/bin/bash" },
-        );
-        const isLogEnabled = tailOut.trim().length > 0;
-        return { printed: 0, isLogEnabled };
-      } catch (tailErr) {
-        console.warn(
-          "[Monitor] Unable to inspect CUPS page_log:",
-          tailErr instanceof Error ? tailErr.message : tailErr,
-        );
-        return { printed: 0, isLogEnabled: false };
-      }
-    }
+    return { printed, isLogEnabled };
+  } catch (err) {
+    console.warn(
+      "[Monitor] Unable to inspect CUPS page_log:",
+      err instanceof Error ? err.message : err,
+    );
     return { printed: 0, isLogEnabled: false };
   }
 }

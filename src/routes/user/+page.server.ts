@@ -48,12 +48,11 @@ function isClientResponseError(err: unknown): err is PBClientErrorShape {
 }
 const ALLOWED_MIME = new Set([
   "application/pdf",
-  "application/postscript",
   "image/jpeg",
   "image/png",
   "text/plain",
 ]);
-const ALLOWED_EXT = new Set([".pdf", ".ps", ".jpg", ".jpeg", ".png", ".txt"]);
+const ALLOWED_EXT = new Set([".pdf", ".jpg", ".jpeg", ".png", ".txt"]);
 
 // Rough average wait per queued job, in minutes. The Fuji Xerox C3061
 // averages ~2 min/page, and the queue depth correlates with wait — this
@@ -62,6 +61,7 @@ const AVG_MINUTES_PER_QUEUE_SLOT = 2;
 
 export const load: PageServerLoad = async ({ locals }) => {
   if (!locals.user) throw redirect(303, "/login");
+  if (locals.user.hasInvalidRole) throw redirect(303, "/");
 
   const pb = createPocketBaseClient();
   pb.authStore.save(locals.user.token);
@@ -249,13 +249,6 @@ export const actions: Actions = {
         copies,
         printer_name: serverEnv.printerName,
       };
-      // Diagnostic — PB's createRule `user = @request.auth.id`
-      // fails with "sql: no rows in result set" when the ids
-      // disagree (e.g. token bound to a deleted/renamed user).
-      // Log the payload + the auth record PB resolved from the
-      // token so a future regression is one grep away.
-      console.log("[user/print] create payload:", jobPayload);
-      console.log("[user/print] auth record:", pb.authStore.record);
       const adminPb = await getAdminClient();
       const created = await adminPb
         .collection("print_jobs")

@@ -8,6 +8,7 @@ import { canAccessAdmin } from "#lib/roles";
  */
 export const load: PageServerLoad = async ({ locals }) => {
   if (!locals.user) throw redirect(303, "/login");
+  if (locals.user.hasInvalidRole) return {};
   if (canAccessAdmin(locals.user)) {
     throw redirect(303, "/admin");
   } else {

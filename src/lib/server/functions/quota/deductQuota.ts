@@ -23,9 +23,12 @@ export async function deductQuota(
       try {
         row = await adminPb
           .collection("Quota")
-          .getFirstListItem<QuotaRow>(`user="${userId}"`, {
-            expand: "Total_Quota",
-          });
+          .getFirstListItem<QuotaRow>(
+            adminPb.filter("user = {:userId}", { userId }),
+            {
+              expand: "Total_Quota",
+            },
+          );
       } catch (lookupErr) {
         console.warn(
           `[Quota] Quota lookup failed for ${userId}, creating default row:`,

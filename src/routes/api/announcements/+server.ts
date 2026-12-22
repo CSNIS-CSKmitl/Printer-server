@@ -38,7 +38,43 @@ export const GET: RequestHandler = async (event) => {
   }
 };
 
+const readRateLimit = new Map<string, { count: number; resetAt: number }>();
+const READ_LIMIT_WINDOW_MS = 60_000;
+const READ_LIMIT_MAX = 30;
+
+function checkReadRateLimit(key: string): boolean {
+  const now = Date.now();
+  const entry = readRateLimit.get(key);
+  if (!entry || now > entry.resetAt) {
+    if (readRateLimit.size > 5000) {
+      for (const [k, v] of readRateLimit) {
+        if (now > v.resetAt) readRateLimit.delete(k);
+      }
+    }
+    readRateLimit.set(key, { count: 1, resetAt: now + READ_LIMIT_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= READ_LIMIT_MAX) return false;
+  entry.count += 1;
+  return true;
+}
+
 export const POST: RequestHandler = async (event) => {
+  let ip = "127.0.0.1";
+  try {
+    ip = event.getClientAddress();
+  } catch (addrErr) {
+    logError("api/announcements.POST.clientAddress", addrErr, {
+      requestId: event.locals.requestId,
+      level: "warn",
+    });
+    ip = "127.0.0.1";
+  }
+
+  if (!checkReadRateLimit(event.locals.user?.id || ip)) {
+    return json({ ok: false, recorded: false }, { status: 429 });
+  }
+
   let payload: Record<string, unknown> = {};
   try {
     payload = (await event.request.json()) as Record<string, unknown>;
@@ -65,16 +101,6 @@ export const POST: RequestHandler = async (event) => {
   }
 
   const user = event.locals.user?.id || undefined;
-  let ip = "127.0.0.1";
-  try {
-    ip = event.getClientAddress();
-  } catch (addrErr) {
-    logError("api/announcements.POST.clientAddress", addrErr, {
-      requestId: event.locals.requestId,
-      level: "warn",
-    });
-    ip = "127.0.0.1";
-  }
   const viewer_hash = createHash("sha256")
     .update(
       `${user || ip}:${event.request.headers.get("user-agent") || "unknown"}`,

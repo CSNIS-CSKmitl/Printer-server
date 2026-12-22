@@ -1,8 +1,8 @@
-import { exec } from "node:child_process";
+import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { serverEnv } from "../../env";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 export interface SubmitOptions {
   filePath: string;
@@ -63,14 +63,11 @@ export async function submitPrintJob(
     else if (nup === 32) args.push("-o", "FFLayout=32up");
   }
   if (opts.color === "mono") args.push("-o", "print-color-mode=monochrome");
-  args.push(opts.filePath);
+  args.push("--", opts.filePath);
 
-  const cmd = `lp ${args.map((a) => `'${a.replace(/'/g, `'\\''`)}'`).join(" ")}`;
-
-  const { stdout } = await execAsync(cmd, {
+  const { stdout } = await execFileAsync("lp", args, {
     maxBuffer: 50 * 1024 * 1024,
     timeout: 60_000,
-    shell: "/bin/bash",
   });
 
   const match = stdout.match(/request id is [^\s]+-(\d+)/i);

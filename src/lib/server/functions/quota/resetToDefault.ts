@@ -21,9 +21,12 @@ export async function resetToDefault(
   try {
     row = await pb
       .collection("Quota")
-      .getFirstListItem<QuotaRow>(`user="${userId}"`, {
-        expand: "Total_Quota",
-      });
+      .getFirstListItem<QuotaRow>(
+        pb.filter("user = {:userId}", { userId }),
+        {
+          expand: "Total_Quota",
+        },
+      );
   } catch (error) {
     if (!isNotFoundError(error)) throw error;
 
