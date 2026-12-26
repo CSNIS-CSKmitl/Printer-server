@@ -49,7 +49,7 @@
 </script>
 
 <tr class="hover:bg-elevated transition-colors">
-	<td class="px-6 py-4">
+	<td class="px-4 py-3 sm:px-6 sm:py-4">
 		<input
 			type="checkbox"
 			checked={selected}
@@ -58,7 +58,7 @@
 			class="h-4 w-4 rounded border-strong-app text-accent focus:ring-accent/40"
 		/>
 	</td>
-	<td class="px-6 py-4">
+	<td class="px-4 py-3 sm:px-6 sm:py-4">
 		<div class="font-medium text-fg-app">
 			{u.name ?? u.email}
 		</div>
@@ -69,24 +69,24 @@
 			{u.email}
 		</div>
 	</td>
-	<td class="px-6 py-4 text-secondary-app">
+	<td class="whitespace-nowrap px-4 py-3 text-secondary-app sm:px-6 sm:py-4">
 		{roleLabel}
 	</td>
-	<td class="px-6 py-4 text-secondary-app">
+	<td class="whitespace-nowrap px-4 py-3 tabular-nums text-secondary-app sm:px-6 sm:py-4">
 		{#if isUnlimited}
 			ไม่จำกัด
 		{:else}
 			{quota.tierTotal} หน้า / เทอม
 		{/if}
 	</td>
-	<td class="px-6 py-4">
+	<td class="px-4 py-3 sm:px-6 sm:py-4">
 		{#if isUnlimited}
-			<div class="text-sm font-medium text-fg-app">
+			<div class="text-sm font-medium tabular-nums text-fg-app">
 				<span class="text-accent">ไม่จำกัด</span>
 				<span class="text-muted-app"> (ใช้ไป {quota.used} หน้า)</span>
 			</div>
 		{:else}
-			<div class="text-sm font-medium text-fg-app">
+			<div class="text-sm font-medium tabular-nums text-fg-app">
 				<span class={quota.remaining <= 0 ? "text-danger" : ""}>
 					{quota.used}
 				</span>
@@ -97,7 +97,7 @@
 			</div>
 		{/if}
 	</td>
-	<td class="px-6 py-4">
+	<td class="whitespace-nowrap px-4 py-3 sm:px-6 sm:py-4">
 		<div class="flex items-center gap-2">
 			<form
 				method="POST"

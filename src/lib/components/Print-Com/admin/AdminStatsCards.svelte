@@ -63,8 +63,8 @@
 	}
 </script>
 
-<!-- Clickable Status Drill-down Cards -->
-<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+<!-- Clickable Status Drill-down Strip (hairline-divided) -->
+<div class="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-strong-app bg-strong-app sm:grid-cols-2 xl:grid-cols-4">
 	{#each statusCards as card (card.key)}
 		{@const Icon = card.Icon}
 		{@const selected = drilldown === card.key}
@@ -72,17 +72,20 @@
 			type="button"
 			onclick={() => selectDrilldown(card.key)}
 			aria-pressed={selected}
-			class="text-left rounded-xl border p-4 shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-accent {selected
-				? 'border-accent bg-elevated ring-2 ring-accent/30'
-				: 'border-app bg-surface hover:border-accent/50'}"
+			class="relative p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:p-5 {selected
+				? 'bg-elevated'
+				: 'bg-surface hover:bg-elevated/60'}"
 		>
+			{#if selected}
+				<span class="absolute inset-x-0 top-0 h-0.5 bg-accent" aria-hidden="true"></span>
+			{/if}
 			<div class="flex items-start justify-between gap-3">
 				<div>
 					<p class="text-xs text-muted-app">{card.label}</p>
-					<p class="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-fg-app">
+					<p class="mt-1.5 text-[28px] font-medium leading-none tracking-[-0.02em] tabular-nums text-fg-app">
 						{#if loading}
 							<span
-								class="inline-block h-7 w-16 animate-pulse rounded bg-muted align-middle"
+								class="inline-block h-7 w-16 rounded bg-muted align-middle"
 								aria-label="กำลังโหลด"
 							></span>
 						{:else}
@@ -90,74 +93,75 @@
 						{/if}
 					</p>
 				</div>
-				<Icon class={`h-5 w-5 ${card.color}`} aria-hidden="true" />
+				<Icon class={`h-4 w-4 ${card.color}`} strokeWidth={1.5} aria-hidden="true" />
 			</div>
-			<p class="mt-2 text-xs text-secondary-app">{card.detail}</p>
+			<p class="mt-2.5 text-xs tabular-nums text-secondary-app">{card.detail}</p>
 		</button>
 	{/each}
 </div>
 
-<!-- App-Specific Metrics Row -->
-<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-	<article class="rounded-xl border border-app bg-surface p-4 shadow-sm">
+<!-- App-Specific Metrics Strip (hairline-divided) -->
+<div class="mt-4 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-strong-app bg-strong-app sm:grid-cols-2 xl:grid-cols-4">
+	<article class="bg-surface p-4 sm:p-5">
 		<div class="flex items-start justify-between gap-3">
 			<div>
-				<p class="text-xs text-muted-app">อัตรางานล้มเหลว (Failure Rate)</p>
-				<p class="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-fg-app">
+				<p class="text-xs text-muted-app">อัตรางานล้มเหลว</p>
+				<p class="mt-1.5 text-2xl font-medium leading-none tracking-[-0.02em] tabular-nums text-fg-app">
 					{computed.failureRate}%
 				</p>
 			</div>
 			<AlertTriangle
-				class="h-5 w-5 {computed.failureRate > 10 ? 'text-danger' : 'text-muted-app'}"
+				class="h-4 w-4 {computed.failureRate > 10 ? 'text-danger' : 'text-muted-app'}"
+				strokeWidth={1.5}
 				aria-hidden="true"
 			/>
 		</div>
-		<p class="mt-2 text-xs text-secondary-app">
+		<p class="mt-2.5 text-xs tabular-nums text-secondary-app">
 			ล้มเหลว {computed.failedJobs} จาก {computed.jobs} งาน
 		</p>
 	</article>
 
-	<article class="rounded-xl border border-app bg-surface p-4 shadow-sm">
+	<article class="bg-surface p-4 sm:p-5">
 		<div class="flex items-start justify-between gap-3">
 			<div>
-				<p class="text-xs text-muted-app">กระดาษที่ใช้เฉลี่ยต่องาน</p>
-				<p class="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-fg-app">
+				<p class="text-xs text-muted-app">กระดาษเฉลี่ยต่องาน</p>
+				<p class="mt-1.5 text-2xl font-medium leading-none tracking-[-0.02em] tabular-nums text-fg-app">
 					{computed.avgPagesPerJob.toLocaleString()} หน้า
 				</p>
 			</div>
-			<FileSpreadsheet class="h-5 w-5 text-accent" aria-hidden="true" />
+			<FileSpreadsheet class="h-4 w-4 text-muted-app" strokeWidth={1.5} aria-hidden="true" />
 		</div>
-		<p class="mt-2 text-xs text-secondary-app">
+		<p class="mt-2.5 text-xs tabular-nums text-secondary-app">
 			รวม {computed.pagesInPeriod.toLocaleString()} หน้าในช่วงที่เลือก
 		</p>
 	</article>
 
-	<article class="rounded-xl border border-app bg-surface p-4 shadow-sm">
+	<article class="bg-surface p-4 sm:p-5">
 		<div class="flex items-start justify-between gap-3">
 			<div>
 				<p class="text-xs text-muted-app">หน้าที่พิมพ์เดือนนี้ / ปีนี้</p>
-				<p class="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-fg-app">
+				<p class="mt-1.5 text-2xl font-medium leading-none tracking-[-0.02em] tabular-nums text-fg-app">
 					{computed.pagesThisMonth.toLocaleString()} / {computed.pagesThisYear.toLocaleString()}
 				</p>
 			</div>
-			<Clock3 class="h-5 w-5 text-secondary-app" aria-hidden="true" />
+			<Clock3 class="h-4 w-4 text-muted-app" strokeWidth={1.5} aria-hidden="true" />
 		</div>
-		<p class="mt-2 text-xs text-secondary-app">
-			ผู้ใช้ทั้งหมดในระบบ {computed.users.toLocaleString()} บัญชี
+		<p class="mt-2.5 text-xs tabular-nums text-secondary-app">
+			ผู้ใช้ทั้งหมด {computed.users.toLocaleString()} บัญชี
 		</p>
 	</article>
 
-	<article class="rounded-xl border border-app bg-surface p-4 shadow-sm">
+	<article class="bg-surface p-4 sm:p-5">
 		<div class="flex items-start justify-between gap-3">
 			<div class="min-w-0">
-				<p class="text-xs text-muted-app">ผู้ใช้ที่พิมพ์มากที่สุด (Top User)</p>
-				<p class="mt-1 truncate text-lg font-semibold tracking-tight text-fg-app">
+				<p class="text-xs text-muted-app">ผู้ใช้ที่พิมพ์มากที่สุด</p>
+				<p class="mt-1.5 truncate text-lg font-medium leading-tight tracking-[-0.01em] text-fg-app">
 					{computed.topUser ? computed.topUser.name : "ยังไม่มีข้อมูล"}
 				</p>
 			</div>
-			<Award class="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+			<Award class="h-4 w-4 shrink-0 text-muted-app" strokeWidth={1.5} aria-hidden="true" />
 		</div>
-		<p class="mt-2 truncate text-xs text-secondary-app">
+		<p class="mt-2.5 truncate text-xs tabular-nums text-secondary-app">
 			{#if computed.topUser}
 				{computed.topUser.pages.toLocaleString()} หน้า ({computed.topUser.jobs} งาน)
 			{:else}

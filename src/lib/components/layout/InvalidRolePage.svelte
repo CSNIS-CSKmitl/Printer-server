@@ -22,9 +22,9 @@
 	);
 </script>
 
-<main class="grid min-h-[calc(100dvh-5rem)] place-items-center px-5 py-16">
+<main class="grid min-h-[calc(100dvh-5rem)] place-items-center px-4 py-10 sm:px-5 sm:py-16">
 	<section
-		class="w-full max-w-lg rounded-2xl border border-danger/30 bg-surface p-8 text-center text-fg-app shadow-sm"
+		class="w-full max-w-lg rounded-2xl border border-danger/30 bg-surface p-5 text-center text-fg-app shadow-sm sm:p-8"
 		role="alert"
 	>
 		<div
@@ -51,7 +51,7 @@
 
 		<div class="mt-6 rounded-xl border border-strong-app bg-elevated/60 px-4 py-3 text-left text-xs">
 			{#if email}
-				<p class="text-muted-app">
+				<p class="break-all text-muted-app">
 					บัญชี: <span class="font-mono font-semibold text-fg-app">{email}</span>
 				</p>
 			{/if}

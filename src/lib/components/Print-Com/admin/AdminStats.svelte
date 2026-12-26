@@ -115,7 +115,7 @@
 	<!-- Error / Loading States instead of showing misleading 0s -->
 	{#if error}
 		<div
-			class="rounded-xl border border-destructive/40 bg-destructive/10 p-5 text-sm text-foreground shadow-sm"
+			class="rounded-xl border border-destructive/40 bg-destructive/10 p-5 text-sm text-foreground"
 			role="alert"
 		>
 			<div class="flex flex-wrap items-center justify-between gap-3">
@@ -139,27 +139,27 @@
 			</div>
 		</div>
 	{:else if loading && statJobs.length === 0 && (!stats || stats.jobs === 0)}
-		<div class="space-y-3" aria-busy="true" aria-label="กำลังโหลดสถิติ">
-			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+		<div class="space-y-4" aria-busy="true" aria-label="กำลังโหลดสถิติ">
+			<div class="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-strong-app bg-strong-app sm:grid-cols-2 xl:grid-cols-4">
 				{#each [1, 2, 3, 4] as _ (_)}
-					<div class="rounded-xl border border-app bg-surface p-4 shadow-sm animate-pulse">
+					<div class="bg-surface p-4">
 						<div class="flex items-start justify-between gap-3">
 							<div class="space-y-2 flex-1">
 								<div class="h-3 w-24 rounded bg-elevated"></div>
 								<div class="h-7 w-16 rounded bg-elevated"></div>
 							</div>
-							<div class="h-5 w-5 rounded bg-elevated"></div>
+							<div class="h-4 w-4 rounded bg-elevated"></div>
 						</div>
 						<div class="mt-3 h-3 w-36 rounded bg-elevated"></div>
 					</div>
 				{/each}
 			</div>
 			<div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-				<div class="rounded-xl border border-app bg-surface p-4 shadow-sm lg:col-span-6 animate-pulse">
+				<div class="rounded-xl border border-strong-app bg-surface p-4 lg:col-span-6">
 					<div class="h-4 w-44 rounded bg-elevated"></div>
 					<div class="mt-4 h-32 w-full rounded bg-elevated"></div>
 				</div>
-				<div class="rounded-xl border border-app bg-surface p-4 shadow-sm lg:col-span-6 animate-pulse">
+				<div class="rounded-xl border border-strong-app bg-surface p-4 lg:col-span-6">
 					<div class="h-4 w-36 rounded bg-elevated"></div>
 					<div class="mt-4 space-y-2.5">
 						<div class="h-8 w-full rounded bg-elevated"></div>

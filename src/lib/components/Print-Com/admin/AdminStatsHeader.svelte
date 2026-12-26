@@ -31,33 +31,35 @@
 </script>
 
 <div
-	class="mb-4 flex flex-col justify-between gap-3 rounded-xl border border-app bg-surface p-4 shadow-sm sm:flex-row sm:items-center"
+	class="mb-6 flex flex-col justify-between gap-4 border-b border-strong-app pb-5 lg:flex-row lg:items-end"
 >
-	<div class="flex flex-wrap items-center gap-2.5">
-		<h1 id="admin-stats-title" class="text-lg font-semibold tracking-tight text-fg-app">
+	<div class="space-y-1">
+		<h1 id="admin-stats-title" class="text-2xl font-medium tracking-[-0.02em] text-fg-app sm:text-[28px]">
 			ภาพรวมระบบพิมพ์
 		</h1>
-		<button
-			type="button"
-			onclick={() => (realtime = !realtime)}
-			class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors {realtime
-				? 'border-success/40 bg-success/10 text-success'
-				: 'border-border bg-muted text-muted-foreground'}"
-			title="คลิกเพื่อสลับโหมด Realtime / Snapshot"
-		>
-			<span
-				class="h-2 w-2 rounded-full {realtime ? 'bg-success' : 'bg-muted-foreground'}"
-			></span>
-			{realtime ? "Realtime" : "Snapshot"}
-		</button>
-		<span class="text-xs text-muted-app">
-			อัปเดตล่าสุด {formatTime(lastUpdated)}
-		</span>
+		<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-app">
+			<button
+				type="button"
+				onclick={() => (realtime = !realtime)}
+				class="inline-flex items-center gap-1.5 font-medium transition-colors {realtime
+					? 'text-success'
+					: 'text-muted-app hover:text-fg-app'}"
+				title="คลิกเพื่อสลับโหมด Realtime / Snapshot"
+			>
+				<span
+					class="h-1.5 w-1.5 rounded-full {realtime ? 'bg-success' : 'bg-muted-app'}"
+					aria-hidden="true"
+				></span>
+				{realtime ? "Realtime" : "Snapshot"}
+			</button>
+			<span aria-hidden="true" class="text-strong-app">·</span>
+			<span class="tabular-nums">อัปเดตล่าสุด {formatTime(lastUpdated)}</span>
+		</div>
 	</div>
 
 	<div class="flex flex-wrap items-center gap-2">
 		<div
-			class="inline-flex flex-wrap rounded-lg border border-app bg-elevated p-1"
+			class="inline-flex flex-wrap rounded-lg border border-strong-app bg-elevated p-0.5"
 			role="group"
 			aria-label="เลือกช่วงเวลาสถิติ"
 		>
@@ -66,8 +68,8 @@
 					type="button"
 					onclick={() => (range = item.id)}
 					aria-pressed={range === item.id}
-					class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors {range === item.id
-						? 'bg-accent text-white shadow-xs'
+					class="min-h-8 rounded-md px-2.5 py-1 text-xs font-medium transition-colors {range === item.id
+						? 'bg-surface text-fg-app'
 						: 'text-muted-app hover:text-fg-app'}"
 				>
 					{item.label}
@@ -78,10 +80,10 @@
 		<button
 			type="button"
 			onclick={onExportCsv}
-			class="inline-flex items-center gap-1.5 rounded-lg border border-app bg-surface px-3 py-1.5 text-xs font-medium text-fg-app hover:bg-elevated cursor-pointer transition-colors"
+			class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-strong-app bg-surface px-3 text-xs font-medium text-secondary-app transition-colors hover:bg-elevated hover:text-fg-app cursor-pointer"
 			title="ส่งออกรายงานสถิติเป็น CSV สำหรับ Excel"
 		>
-			<Download class="h-3.5 w-3.5 text-muted-app" />
+			<Download class="h-3.5 w-3.5 text-muted-app" strokeWidth={1.5} />
 			<span>ส่งออก CSV</span>
 		</button>
 
@@ -91,9 +93,9 @@
 				onclick={onRefresh}
 				disabled={loading}
 				aria-label="รีเฟรชสถิติ"
-				class="inline-flex items-center gap-1.5 rounded-lg border border-app bg-surface px-3 py-1.5 text-xs font-medium text-fg-app hover:bg-elevated disabled:opacity-50 cursor-pointer"
+				class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-strong-app bg-surface px-3 text-xs font-medium text-secondary-app transition-colors hover:bg-elevated hover:text-fg-app disabled:opacity-50 cursor-pointer"
 			>
-				<RefreshCw class="h-3.5 w-3.5 {loading ? 'animate-spin' : ''}" />
+				<RefreshCw class="h-3.5 w-3.5 {loading ? 'animate-spin' : ''}" strokeWidth={1.5} />
 				รีเฟรช
 			</button>
 		{/if}

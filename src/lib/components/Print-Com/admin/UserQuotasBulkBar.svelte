@@ -23,7 +23,7 @@
 </script>
 
 <div
-	class="flex flex-wrap items-center gap-3 border-b border-app bg-elevated/50 px-6 py-3"
+	class="flex flex-wrap items-center gap-3 border-b border-app bg-elevated/50 px-4 py-3 sm:px-6"
 >
 	<span class="text-sm text-secondary-app">
 		{#if selectedIds.size === 0}
@@ -35,7 +35,7 @@
 		{/if}
 	</span>
 
-	<div class="ml-auto flex items-center gap-2">
+	<div class="flex flex-wrap items-center gap-2 sm:ml-auto">
 		<form
 			method="POST"
 			action="?/bulkAdjustQuota"

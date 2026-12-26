@@ -72,7 +72,7 @@
 	class="mx-auto flex min-h-[calc(100dvh-5rem)] max-w-md flex-col justify-center px-4 py-12"
 >
 	<header class="mb-6">
-		<h1 class="text-2xl font-semibold text-fg-app">Sign in</h1>
+		<h1 class="text-2xl font-medium tracking-[-0.02em] text-fg-app sm:text-[28px]">Sign in</h1>
 		<p class="mt-2 text-sm text-secondary-app">
 			สำหรับนักศึกษาและบุคลากร กรุณาเข้าสู่ระบบด้วย KMITL IAM / Google
 		</p>
@@ -118,7 +118,7 @@
 
 		<form
 			method="POST"
-			class="space-y-4 rounded-md border border-strong-app bg-surface p-6"
+			class="space-y-4 rounded-md border border-strong-app bg-surface p-4 sm:p-6"
 		>
 			<label class="block">
 				<span class="mb-1.5 block text-sm text-fg-app"

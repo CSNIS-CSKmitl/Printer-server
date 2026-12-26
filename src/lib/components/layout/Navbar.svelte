@@ -54,36 +54,36 @@
 </script>
 
 <header
-	class="sticky top-0 z-30 border-b border-strong-app bg-app/85 backdrop-blur transition-colors duration-300"
+	class="sticky top-0 z-30 border-b border-strong-app bg-app transition-colors duration-150"
 >
 	<div
-		class="mx-auto flex h-14 max-w-[1400px] items-center justify-between gap-4 px-4 sm:gap-6 sm:px-6"
+		class="mx-auto flex h-14 max-w-[1400px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6"
 	>
 		<a
 			href="/"
-			class="flex items-center gap-2 font-mono text-sm tracking-tight text-fg-app"
+			class="flex min-w-0 items-center gap-2.5 text-sm tracking-[-0.01em] text-fg-app"
 		>
-			<img src="/logocs.png" alt="CS KMITL Logo" class="h-8 w-8 shrink-0 object-contain" />
-			<div class="flex flex-col">
-				<span class="font-semibold leading-none">print server</span>
+			<img src="/logocs.png" alt="CS KMITL Logo" class="h-7 w-7 shrink-0 object-contain" />
+			<div class="flex min-w-0 flex-col">
+				<span class="truncate font-medium leading-none">Print Server</span>
 				<span
-					class="mt-0.5 text-[12px] text-muted-app leading-none font-normal"
+					class="mt-0.5 hidden truncate text-[11px] font-normal leading-none text-muted-app sm:block"
 				>
 					พบปัญหาติดต่อที่ Discord Support Server
 				</span>
 			</div>
-			<!-- Brand suffix only shows from md up — keeps the row from
+			<!-- Brand suffix only shows from sm up — keeps the row from
 			     getting crowded on phones where every pixel counts. -->
 		</a>
 
 			<button
 				type="button"
-				class="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-app bg-surface px-2 text-sm text-secondary-app transition-colors hover:bg-elevated focus-visible:outline-2 focus-visible:outline-accent sm:px-3"
+				class="ml-auto inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-strong-app bg-surface px-2.5 text-xs font-medium text-secondary-app transition-colors hover:bg-elevated hover:text-fg-app focus-visible:outline-2 focus-visible:outline-accent sm:px-3"
 				aria-label="เปิดประกาศ"
 				aria-haspopup="dialog"
 				onclick={onAnnouncement}
 			>
-				<Megaphone aria-hidden="true" class="size-4 shrink-0" />
+				<Megaphone aria-hidden="true" class="size-3.5 shrink-0" strokeWidth={1.5} />
 				<span class="hidden sm:inline">ประกาศ</span>
 			</button>
 		<!-- Desktop nav — hidden below lg where the hamburger takes over. -->
@@ -92,11 +92,11 @@
 				<button
 					type="button"
 					onclick={() => (discordModalOpen = true)}
-					class="inline-flex h-8 items-center gap-1.5 rounded-md px-3 font-mono text-xs text-secondary-app transition-colors duration-200 hover:bg-elevated hover:text-[#5865F2]"
+					class="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-secondary-app transition-colors hover:bg-elevated hover:text-fg-app"
 					title="Discord Support Server"
 				>
 					<Discord class="h-3.5 w-3.5 text-[#5865F2]" />
-					<span>Support Server</span>
+					<span>Support</span>
 				</button>
 			{/if}
 
@@ -104,35 +104,36 @@
 				{@const active = link.exact ? page.url.pathname === link.href : page.url.pathname.startsWith(link.href)}
 				<a
 					href={link.href}
-					class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-3 font-mono text-xs font-medium transition-colors duration-200 {active
+					class="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-colors {active
 						? 'bg-elevated text-fg-app'
 						: 'text-secondary-app hover:bg-elevated hover:text-fg-app'}"
 				>
 					<link.icon
-						class="h-3.5 w-3.5 shrink-0 {active ? 'text-accent' : ''}"
+						class="h-4 w-4 shrink-0 {active ? 'text-accent' : 'text-muted-app'}"
+						strokeWidth={1.5}
 					/>
 					{link.label}
 				</a>
 			{/each}
 
-			<div class="ml-2 flex items-center gap-2">
+			<div class="ml-2 flex items-center gap-2 border-l border-strong-app pl-3">
 				{#if user}
 					<form action="/logout" method="POST">
 						<button
 							type="submit"
-							class="inline-flex h-9 items-center gap-1.5 rounded-md border border-app bg-surface px-3 font-mono text-xs text-secondary-app transition-colors duration-200 hover:border-strong-app hover:text-fg-app"
+							class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-strong-app bg-surface px-3 text-xs font-medium text-secondary-app transition-colors hover:bg-elevated hover:text-fg-app"
 							title={user.email}
 						>
-							<LogOut class="h-3.5 w-3.5" />
+							<LogOut class="h-3.5 w-3.5" strokeWidth={1.5} />
 							<span class="hidden xl:inline">Sign out</span>
 						</button>
 					</form>
 				{:else}
 					<a
 						href="/login"
-						class="inline-flex h-9 items-center gap-1.5 rounded-md border border-app bg-surface px-3 font-mono text-xs text-secondary-app transition-colors duration-200 hover:border-strong-app hover:text-fg-app"
+						class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-strong-app bg-surface px-3 text-xs font-medium text-secondary-app transition-colors hover:bg-elevated hover:text-fg-app"
 					>
-						<LogIn class="h-3.5 w-3.5" />
+						<LogIn class="h-3.5 w-3.5" strokeWidth={1.5} />
 						<span class="hidden xl:inline">Sign in</span>
 					</a>
 				{/if}
@@ -148,7 +149,7 @@
 						type="submit"
 						aria-label="Sign out"
 						title={user.email}
-						class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-app bg-surface text-secondary-app transition-colors duration-200 hover:border-strong-app hover:text-fg-app"
+						class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-app bg-surface text-secondary-app transition-colors duration-200 hover:border-strong-app hover:text-fg-app"
 					>
 						<LogOut class="h-3.5 w-3.5" />
 					</button>
@@ -157,7 +158,7 @@
 				<a
 					href="/login"
 					aria-label="Sign in"
-					class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-app bg-surface text-secondary-app transition-colors duration-200 hover:border-strong-app hover:text-fg-app"
+					class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-app bg-surface text-secondary-app transition-colors duration-200 hover:border-strong-app hover:text-fg-app"
 				>
 					<LogIn class="h-3.5 w-3.5" />
 				</a>
@@ -167,7 +168,7 @@
 				aria-label={mobileOpen ? "Close menu" : "Open menu"}
 				aria-expanded={mobileOpen}
 				onclick={() => (mobileOpen = !mobileOpen)}
-				class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-app bg-surface text-secondary-app transition-colors duration-200 hover:border-strong-app hover:text-fg-app"
+				class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-app bg-surface text-secondary-app transition-colors duration-200 hover:border-strong-app hover:text-fg-app"
 			>
 				{#if mobileOpen}
 					<X class="h-4 w-4" />
@@ -194,7 +195,7 @@
 							mobileOpen = false;
 							discordModalOpen = true;
 						}}
-						class="inline-flex h-10 w-full items-center gap-2 rounded-md px-3 text-left font-mono text-xs text-secondary-app transition-colors duration-200 hover:bg-elevated hover:text-[#5865F2]"
+						class="inline-flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium text-secondary-app transition-colors hover:bg-elevated hover:text-fg-app"
 					>
 						<Discord class="h-4 w-4 text-[#5865F2]" />
 						<span>Support Server</span>
@@ -205,12 +206,13 @@
 					{@const active = link.exact ? page.url.pathname === link.href : page.url.pathname.startsWith(link.href)}
 					<a
 						href={link.href}
-						class="inline-flex h-10 items-center gap-2 rounded-md px-3 font-mono text-xs transition-colors duration-200 {active
+						class="inline-flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors {active
 							? 'bg-elevated text-fg-app'
 							: 'text-secondary-app hover:bg-elevated hover:text-fg-app'}"
 					>
 						<link.icon
-							class="h-4 w-4 {active ? 'text-accent' : ''}"
+							class="h-4 w-4 {active ? 'text-accent' : 'text-muted-app'}"
+							strokeWidth={1.5}
 						/>
 						{link.label}
 					</a>

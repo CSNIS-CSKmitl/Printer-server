@@ -114,16 +114,19 @@
 </script>
 
 <section
-	class="rounded-xl border border-app bg-surface shadow-sm transition-colors"
+	class="rounded-xl border border-strong-app bg-surface transition-colors"
 >
-	<div class="flex items-center gap-2 border-b border-app px-6 py-4">
-		<Users class="h-4 w-4 text-accent" />
-		<h2 class="text-base font-semibold text-fg-app">
-			โควต้าพิมพ์ (User Quotas)
-		</h2>
+	<div class="flex items-center justify-between gap-2 border-b border-strong-app px-4 py-3.5 sm:px-6 sm:py-4">
+		<div class="flex items-center gap-2">
+			<Users class="h-4 w-4 text-muted-app" strokeWidth={1.5} />
+			<h2 class="text-sm font-medium tracking-[-0.01em] text-fg-app">
+				โควต้าพิมพ์
+			</h2>
+		</div>
+		<span class="text-xs tabular-nums text-muted-app">{filteredUsers.length} บัญชี</span>
 	</div>
 
-	<div class="border-b border-app px-6 py-3">
+	<div class="border-b border-app px-4 py-3 sm:px-6">
 		<div class="relative">
 			<Search
 				class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-app"
@@ -147,12 +150,12 @@
 	{/if}
 
 	<div class="max-h-[600px] overflow-auto">
-		<table class="w-full text-sm">
+		<table class="w-full min-w-[760px] text-sm">
 			<thead
-				class="sticky top-0 z-10 border-b border-app bg-surface text-xs tracking-wide text-muted-app"
+				class="sticky top-0 z-10 border-b border-strong-app bg-surface text-xs text-muted-app"
 			>
 				<tr>
-					<th class="w-10 px-6 py-3 text-left font-medium">
+					<th class="w-10 px-4 py-3 text-left font-medium sm:px-6">
 						<input
 							type="checkbox"
 							bind:this={selectAllEl}
@@ -163,7 +166,7 @@
 							class="h-4 w-4 rounded border-strong-app text-accent focus:ring-accent/40"
 						/>
 					</th>
-					<th class="px-6 py-3 text-left font-medium">
+					<th class="whitespace-nowrap px-4 py-3 text-left font-medium sm:px-6">
 						<button
 							type="button"
 							onclick={() => setSort("user")}
@@ -175,7 +178,7 @@
 							{/if}
 						</button>
 					</th>
-					<th class="px-6 py-3 text-left font-medium">
+					<th class="whitespace-nowrap px-4 py-3 text-left font-medium sm:px-6">
 						<button
 							type="button"
 							onclick={() => setSort("role")}
@@ -187,9 +190,9 @@
 							{/if}
 						</button>
 					</th>
-					<th class="px-6 py-3 text-left font-medium">สิทธิ์หลัก</th>
-					<th class="px-6 py-3 text-left font-medium">โควต้าที่ใช้ไป</th>
-					<th class="px-6 py-3 text-left font-medium"
+					<th class="whitespace-nowrap px-4 py-3 text-left font-medium sm:px-6">สิทธิ์หลัก</th>
+					<th class="whitespace-nowrap px-4 py-3 text-left font-medium sm:px-6">โควต้าที่ใช้ไป</th>
+					<th class="whitespace-nowrap px-4 py-3 text-left font-medium sm:px-6"
 						>เครื่องมือจัดการโควต้า</th
 					>
 				</tr>
@@ -197,16 +200,16 @@
 			<tbody class="divide-y divide-app">
 				{#if loading && users.length === 0}
 					{#each [1, 2, 3, 4] as _ (_)}
-						<tr class="animate-pulse">
-							<td class="px-6 py-4"><div class="h-4 w-4 rounded bg-elevated"></div></td>
-							<td class="px-6 py-4 space-y-1.5">
+						<tr>
+							<td class="px-4 py-3 sm:px-6 sm:py-4"><div class="h-4 w-4 rounded bg-elevated"></div></td>
+							<td class="space-y-1.5 px-4 py-3 sm:px-6 sm:py-4">
 								<div class="h-4 w-32 rounded bg-elevated"></div>
 								<div class="h-3 w-44 rounded bg-elevated"></div>
 							</td>
-							<td class="px-6 py-4"><div class="h-4 w-16 rounded bg-elevated"></div></td>
-							<td class="px-6 py-4"><div class="h-4 w-24 rounded bg-elevated"></div></td>
-							<td class="px-6 py-4"><div class="h-4 w-36 rounded bg-elevated"></div></td>
-							<td class="px-6 py-4"><div class="h-8 w-44 rounded bg-elevated"></div></td>
+							<td class="px-4 py-3 sm:px-6 sm:py-4"><div class="h-4 w-16 rounded bg-elevated"></div></td>
+							<td class="px-4 py-3 sm:px-6 sm:py-4"><div class="h-4 w-24 rounded bg-elevated"></div></td>
+							<td class="px-4 py-3 sm:px-6 sm:py-4"><div class="h-4 w-36 rounded bg-elevated"></div></td>
+							<td class="px-4 py-3 sm:px-6 sm:py-4"><div class="h-8 w-44 rounded bg-elevated"></div></td>
 						</tr>
 					{/each}
 				{:else}

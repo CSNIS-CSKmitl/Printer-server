@@ -75,60 +75,53 @@
 	});
 </script>
 
-<div class="mx-auto max-w-7xl px-6 py-8">
-	<header class="mb-8">
-		<h1
-			class="text-2xl font-semibold tracking-tight text-center text-fg-app"
-		>
+<div class="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+	<header class="border-b border-strong-app pb-5">
+		<h1 class="text-2xl font-medium tracking-[-0.02em] text-fg-app sm:text-[28px]">
 			อัปโหลดไฟล์ (เครื่องพิมพ์อาจารย์)
 		</h1>
+		<p class="mt-1.5 text-sm text-secondary-app">
+			ส่งเอกสารไปยังเครื่องพิมพ์สำหรับอาจารย์และบุคลากร
+		</p>
 	</header>
 
 	{#if form?.message}
-		<div class="mb-4">
-			<AlertBanner
-				variant={form.ok ? "success" : "error"}
-				message={form.message}
-			/>
-		</div>
+		<AlertBanner
+			variant={form.ok ? "success" : "error"}
+			message={form.message}
+		/>
 	{/if}
 
 	<!-- ── Quota summary ── -->
-	<section
-		class="mb-6 rounded-xl border border-app bg-surface p-5 shadow-sm transition-colors"
-	>
-		<div class="flex items-center justify-between gap-4">
+	<section class="border-b border-strong-app pb-6">
+		<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 			<div>
-				<p class="text-xs font-mono text-muted-app">
-					โควต้าคงเหลือ (Quota Remaining)
-				</p>
-				<p class="mt-1 text-2xl font-semibold text-fg-app">
+				<p class="text-xs text-muted-app">โควต้าคงเหลือ</p>
+				<p class="mt-1 text-[28px] font-medium leading-none tracking-[-0.02em] text-fg-app tabular-nums sm:text-[32px]">
 					{#if (data.user?.isUnlimited || ['000000000000002', '000000000000004', '000000000000005', '000000000000009'].includes(data.user?.user_type_id ?? ''))}
-						<span class="text-accent">ไม่จำกัด (Unlimited)</span>
+						<span class="text-xl font-medium text-accent">ไม่จำกัด</span>
 					{:else}
 						<span
 							class={data.quota.remaining <= 0
 								? "text-danger"
-								: "text-accent"}
+								: "text-fg-app"}
 						>
 							{data.quota.remaining}
 						</span>
-						<span class="text-base font-normal text-muted-app"
-							>/ {data.quota.total} หน้า</span
-						>
+						<span class="ml-1 text-sm font-normal text-muted-app">/ {data.quota.total} หน้า</span>
 					{/if}
 				</p>
 			</div>
 			{#if (data.user?.isUnlimited || ['000000000000002', '000000000000004', '000000000000005', '000000000000009'].includes(data.user?.user_type_id ?? ''))}
-				<div class="hidden flex-1 sm:block text-right">
-					<p class="text-xs text-muted-app">
+				<div class="sm:text-right">
+					<p class="text-xs text-muted-app tabular-nums">
 						ใช้ไปแล้วทั้งหมด {data.quota.used} หน้า
 					</p>
 				</div>
 			{:else if data.quota.total > 0}
-				<div class="hidden flex-1 sm:block">
+				<div class="w-full sm:max-w-xs">
 					<QuotaBar used={data.quota.used} total={data.quota.total} />
-					<p class="mt-1 text-right text-xs text-muted-app">
+					<p class="mt-1.5 text-right text-xs text-muted-app tabular-nums">
 						ใช้ไปแล้ว {data.quota.used} หน้า ({Math.round(
 							(data.quota.used / data.quota.total) * 100,
 						)}%)

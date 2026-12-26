@@ -60,7 +60,7 @@
 	>
 		<div
 			transition:scale={{ start: 0.96, duration: 180 }}
-			class="relative w-full max-w-sm overflow-hidden rounded-2xl border border-strong-app bg-surface p-6 shadow-2xl transition-colors duration-200 focus:outline-none"
+			class="relative max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-2xl border border-strong-app bg-surface p-5 shadow-2xl transition-colors duration-200 focus:outline-none sm:p-6"
 			role="dialog"
 			aria-modal="true"
 			tabindex="-1"
@@ -70,7 +70,7 @@
 			<button
 				type="button"
 				onclick={onclose}
-				class="absolute right-4 top-4 rounded-lg p-1.5 text-muted-app transition-colors hover:bg-elevated hover:text-fg-app"
+				class="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-app transition-colors hover:bg-elevated hover:text-fg-app sm:right-4 sm:top-4"
 				aria-label="ปิดหน้าต่าง"
 			>
 				<X class="h-4 w-4" />
@@ -126,7 +126,7 @@
 					<button
 						type="button"
 						onclick={copyLink}
-						class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-secondary-app transition-colors hover:bg-elevated hover:text-fg-app"
+						class="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-secondary-app transition-colors hover:bg-elevated hover:text-fg-app"
 						title="คัดลอกลิงก์"
 					>
 						{#if copied}
@@ -144,7 +144,7 @@
 					href={link}
 					target="_blank"
 					rel="noopener noreferrer"
-					class="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#5865F2] font-mono text-xs font-medium text-white shadow-sm transition-colors hover:bg-[#4752C4]"
+					class="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#5865F2] font-mono text-xs font-medium text-white shadow-sm transition-colors hover:bg-[#4752C4]"
 				>
 					<Discord class="h-4 w-4 text-white" />
 					<span>ไปยัง Discord Support</span>

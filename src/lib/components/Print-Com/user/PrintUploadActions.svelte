@@ -38,11 +38,11 @@
 					กำลังอัปโหลดไฟล์...
 				{/if}
 			</span>
-			<span class="font-mono text-muted-app">{uploadProgress}%</span>
+			<span class="font-mono tabular-nums text-muted-app">{uploadProgress}%</span>
 		</div>
-		<div class="w-full overflow-hidden rounded-full bg-elevated h-2">
+		<div class="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
 			<div
-				class="h-full rounded-full bg-accent transition-colors duration-300 ease-out shadow-[0_0_8px_rgba(37,99,235,0.4)]"
+				class="h-full rounded-full bg-accent transition-[width] duration-200 ease-out"
 				style="width: {uploadProgress}%"
 			></div>
 		</div>
@@ -56,11 +56,12 @@
 		</p>
 	</div>
 {:else}
-	<div class="mt-6 flex items-center justify-end gap-2">
+	<div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
 		<Button
 			variant="ghost"
 			size="md"
 			type="button"
+			class="w-full sm:w-auto"
 			onclick={onClear}
 			disabled={submitting}
 		>
@@ -70,6 +71,7 @@
 			variant="primary"
 			size="md"
 			type="button"
+			class="w-full sm:w-auto"
 			onclick={onConfirm}
 			disabled={submitting || copies < 1}
 		>

@@ -14,7 +14,7 @@
   function dismiss() { feed.markRead(); open = false; }
   function acknowledge() { if (!feed.nextUnread()) open = false; }
 </script>
-<dialog bind:this={dialog} aria-labelledby="announcement-title" aria-describedby="announcement-body" class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border border-app bg-surface p-0 text-fg-app shadow-2xl backdrop:bg-black/60" oncancel={(event) => { event.preventDefault(); dismiss(); }} onclick={(event) => { if (event.target === dialog) dismiss(); }} onclose={() => (open = false)}>
+<dialog bind:this={dialog} aria-labelledby="announcement-title" aria-describedby="announcement-body" class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border border-strong-app bg-surface p-0 text-fg-app backdrop:bg-black/60" oncancel={(event) => { event.preventDefault(); dismiss(); }} onclick={(event) => { if (event.target === dialog) dismiss(); }} onclose={() => (open = false)}>
   <div class="relative flex flex-col gap-5 p-5 sm:p-6">
     <button type="button" onclick={dismiss} aria-label="ปิดประกาศ" class="absolute right-3 top-3 inline-flex size-11 items-center justify-center rounded-lg text-secondary-app hover:bg-elevated focus-visible:outline-2 focus-visible:outline-accent"><X aria-hidden="true" class="size-5" /></button>
     <header class="flex flex-col gap-3 pr-10">
@@ -30,7 +30,7 @@
       </div>
       {#if !feed.loaded && !feed.selected}
         <h2 id="announcement-title" class="sr-only">กำลังโหลดประกาศ</h2>
-        <div class="space-y-3 animate-pulse" aria-busy="true" aria-label="กำลังโหลดประกาศ">
+        <div class="space-y-3" aria-busy="true" aria-label="กำลังโหลดประกาศ">
           <div class="h-6 w-2/3 rounded bg-muted"></div>
           <div class="space-y-2">
             <div class="h-4 w-3/4 rounded bg-muted"></div>

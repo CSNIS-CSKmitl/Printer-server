@@ -1,16 +1,8 @@
 <script lang="ts">
 	/**
-	 * Status pill — token-driven. Covers the four `print_jobs` statuses
-	 * (`pending` | `processing` | `completed` | `failed`) plus the
-	 * lease `pending` / `completed` statuses from `#lib/types`. The
-	 * labels render in Thai to match the rest of the UI.
+	 * Quiet inline status indicator — dot + plain label per DESIGN.md.
+	 * Covers the four `print_jobs` statuses plus cancelled variants.
 	 */
-	import {
-		AlertCircle,
-		CheckCircle2,
-		CircleDashed,
-		Hourglass
-	} from '@lucide/svelte';
 
 	/** Covers known print_jobs statuses while keeping the UI safe for old data. */
 	type Status = 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled' | 'canceled' | (string & {});
@@ -22,62 +14,49 @@
 
 	let { status, class: extraClass = '' }: Props = $props();
 
-	// Each status maps to { icon, label (Thai), chip class, icon colour class }.
-	const config: Record<
-		string,
-		{ Icon: typeof CircleDashed; label: string; chip: string; iconCls: string }
-	> = {
+	const config: Record<string, { label: string; dot: string; text: string }> = {
 		pending: {
-			Icon: CircleDashed,
 			label: 'รอดำเนินการ',
-			chip: 'border-warning/30 bg-warning/10 text-warning',
-			iconCls: 'text-warning'
+			dot: 'bg-warning',
+			text: 'text-warning'
 		},
 		processing: {
-			Icon: Hourglass,
 			label: 'กำลังพิมพ์',
-			chip: 'border-accent/30 bg-accent-soft text-accent',
-			iconCls: 'text-accent'
+			dot: 'bg-accent',
+			text: 'text-accent'
 		},
 		completed: {
-			Icon: CheckCircle2,
 			label: 'สำเร็จ',
-			chip: 'border-success/30 bg-success/10 text-success',
-			iconCls: 'text-success'
+			dot: 'bg-success',
+			text: 'text-success'
 		},
 		failed: {
-			Icon: AlertCircle,
 			label: 'ล้มเหลว',
-			chip: 'border-danger/30 bg-danger/10 text-danger',
-			iconCls: 'text-danger'
+			dot: 'bg-danger',
+			text: 'text-danger'
 		},
 		cancelled: {
-			Icon: AlertCircle,
 			label: 'ยกเลิกแล้ว',
-			chip: 'border-danger/30 bg-danger/10 text-danger',
-			iconCls: 'text-danger'
+			dot: 'bg-danger',
+			text: 'text-danger'
 		},
 		canceled: {
-			Icon: AlertCircle,
 			label: 'ยกเลิกแล้ว',
-			chip: 'border-danger/30 bg-danger/10 text-danger',
-			iconCls: 'text-danger'
+			dot: 'bg-danger',
+			text: 'text-danger'
 		}
 	};
 
 	const fallback = {
-		Icon: AlertCircle,
 		label: 'ไม่ทราบสถานะ',
-		chip: 'border-strong-app bg-elevated text-secondary-app',
-		iconCls: 'text-secondary-app'
+		dot: 'bg-muted-app',
+		text: 'text-secondary-app'
 	};
 
-	let { Icon, label, chip, iconCls } = $derived(config[status ?? ''] ?? fallback);
+	let { label, dot, text } = $derived(config[status ?? ''] ?? fallback);
 </script>
 
-<span
-	class={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[10px] ${chip} ${extraClass}`}
->
-	<Icon class={`h-3 w-3 ${iconCls}`} />
+<span class={`inline-flex items-center gap-1.5 text-xs font-medium ${text} ${extraClass}`}>
+	<span class={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} aria-hidden="true"></span>
 	{label}
 </span>

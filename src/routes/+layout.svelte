@@ -52,11 +52,11 @@
 			<div
 				transition:fly={{ y: -24, duration: 220 }}
 				role={item.type === "error" ? "alert" : "status"}
-				class="pointer-events-auto flex w-full items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg backdrop-blur-md {item.type === 'success'
-					? 'border-success/30 bg-surface/95 text-success'
+				class="pointer-events-auto flex w-full items-center gap-2.5 rounded-lg border border-strong-app bg-surface px-4 py-3 text-sm font-medium {item.type === 'success'
+					? 'text-success'
 					: item.type === 'error'
-						? 'border-danger/30 bg-surface/95 text-danger'
-						: 'border-accent/30 bg-surface/95 text-fg-app'}"
+						? 'text-danger'
+						: 'text-fg-app'}"
 			>
 				{#if item.type === "success"}
 					<CheckCircle2 class="h-4 w-4 shrink-0 text-success" />
@@ -70,7 +70,7 @@
 					type="button"
 					onclick={() => toast.dismiss(item.id)}
 					aria-label="ปิดการแจ้งเตือน"
-					class="rounded-md p-1 text-muted-app transition-colors hover:bg-elevated hover:text-fg-app"
+					class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-app transition-colors hover:bg-elevated hover:text-fg-app"
 				>
 					<X class="h-3.5 w-3.5" />
 				</button>
